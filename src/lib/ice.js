@@ -1,6 +1,6 @@
 // Shared helpers for the Ice Driving (Laponia) product: packages, date windows, money.
 export const fmtEur = (n, currency = "EUR") =>
-  `${(Number(n) || 0).toLocaleString("pl-PL")} ${currency === "EUR" ? "€" : currency}`;
+  `${(Number(n) || 0).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} ${currency === "EUR" ? "€" : currency}`;
 
 export const parseISO = (iso) => {
   const [y, m, d] = String(iso || "").split("-").map(Number);

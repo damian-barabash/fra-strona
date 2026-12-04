@@ -247,8 +247,12 @@ async function startPayment(rowIn: Record<string, unknown>, p: any, opts: { test
   const row: Record<string, unknown> = { ...rowIn, id: crypto.randomUUID(), status: "pending", lang: p.lang === "en" ? "en" : "pl" };
   const trackHint = row._track; delete row._track;   // only for matching a voucher code, not a column
   // list prices are net — the gateway charges gross (23% VAT), converted to PLN for EUR trips
+  // except Lapland: its package prices are entered gross (VAT included) — keep the gross, derive the net
   row.vat_rate = VAT_RATE;
-  row.total_gross = gross(Number(row.total));
+  if (row.product_slug === "ice-driving-laponia") {
+    row.total_gross = round2(Number(row.total));
+    row.total = round2(Number(row.total) / (1 + VAT_RATE));
+  } else row.total_gross = gross(Number(row.total));
   if (row.currency === "EUR") row.amount_pln = round2(Number(row.total_gross) * (await eurRate()));
   else row.amount_pln = Number(row.total_gross);
   // printed holiday voucher sent to an InPost locker — a PLN net fee on top of the product

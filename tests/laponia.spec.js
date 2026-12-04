@@ -43,25 +43,26 @@ test("ice configurator: package → date inside the season window → product ca
 
   // the package is preset, so we start on the date step (no car choice for the ice programme)
   await expect(page.locator(".ri-step.on")).toContainText("TERMIN");
-  await expect(page.locator(".ri-chips")).toContainText("5450");   // chips stay net — gross shows only on the product card
+  await expect(page.locator(".ri-chips")).toContainText("5750");   // Lapland prices are gross (VAT included) everywhere
   await expect(page.locator(".ri-step", { hasText: "AUTO" })).toHaveCount(0);
 
   // only dates where a 2-day stay fits inside the window are selectable
   const free = page.locator(".ri-day.is-free");
-  expect(await free.count()).toBeGreaterThan(15);   // 20 Feb – 10 Mar window, 2-day stays
+  expect(await free.count()).toBeGreaterThan(10);   // 20 Feb – 10 Mar window, 2-day stays (minus sold-out days set in the panel)
   await free.nth(2).click();
   await expect(page.locator(".ri-range")).toContainText("2027");
 
   await page.locator(".ri-foot .lp-btn").click();       // → PRODUKT (the shop-style card)
   await expect(page.locator(".ri-step.on")).toContainText("PRODUKT");
-  await expect(page.locator(".pcard-x__price b")).toContainText("€");
+  await expect(page.locator(".pcard-x__price b")).toContainText("5750,00 €");   // the gross on the card = the CMS price
+  await expect(page.locator(".pcard-x__vat")).toContainText("4674,8");                // net derived from it (5750 / 1.23)
   await expect(page.locator(".pcard-x__price .pcard-x__vat")).toContainText("PLN");   // "≈ … zł do zapłaty w PLN" sits on the VAT line now
   await page.locator(".pcard-x__btn").click();          // ZAMAWIAM → DANE
   await expect(page.locator(".ri-step.on")).toContainText("DANE");
   await page.fill('.ri-field:has(span:text-is("Imię i nazwisko")) input', "Playwright Ice");
   await page.fill('.ri-field:has(span:text-is("Telefon")) input', "+48 500 100 200");
   await page.fill('.ri-field input[type=email]', "pw-ice@example.com");
-  await expect(page.locator(".ri-foot__sum b")).toContainText("5450");
+  await expect(page.locator(".ri-foot__sum b")).toContainText("5750");
 });
 
 test("gallery photos open fullscreen (products + cars)", async ({ page }) => {

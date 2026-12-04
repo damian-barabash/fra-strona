@@ -16,7 +16,7 @@ export default function ProductCard({
 }) {
   const { t, lang } = useStore();
   const gallery = [photo, ...photos].filter(Boolean).slice(0, 5);
-  const netStr = currency === "EUR" ? `${(Number(price) || 0).toLocaleString("pl-PL")} €` : fmtZl(price);
+  const netStr = currency === "EUR" ? `${(Number(price) || 0).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} €` : fmtZl(price);
   const grossStr = fmtMoney(gross(price), currency);
   const vatStr = fmtMoney(vatOf(price), currency);
   const vatPct = Math.round(VAT_RATE * 100);

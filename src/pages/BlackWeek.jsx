@@ -13,7 +13,7 @@ import { adminCall } from "../lib/api";
 import { EMPTY_INVOICE, invoiceProblem, invoicePayload } from "../lib/invoice";
 import { PACKAGES, carPrice, fmtZl, isPoznan } from "../lib/flota";
 import { startDates, fmtEur } from "../lib/ice";
-import { gross, fmtMoney, round2 } from "../lib/vat";
+import { gross, fmtMoney, round2, netOfGross } from "../lib/vat";
 import { usePayRedirect } from "../lib/pay";
 import { viewContent, addToCart } from "../lib/pixel";
 import { useSeo } from "../lib/seo";
@@ -131,7 +131,7 @@ export default function BlackWeek() {
     : pid === "d2r" ? Number(d2r?.price) || 0
     : pid === "taxi" ? (variant?.price || (taxiVariants.length ? 0 : Number(taxi?.price) || 0))
     : pid === "heels" ? (hp && heelsGift ? (heelsGift === "friend" ? Math.round(hp * 1.5) : hp) : 0)
-    : pid === "ice" ? (icePkg ? (Number(icePkg.price) || 0) * persons : 0) : 0;
+    : pid === "ice" ? (icePkg ? netOfGross((Number(icePkg.price) || 0) * persons) : 0) : 0;   // Lapland prices are gross
   const cur = pid === "ice" ? (icePkg?.currency || "EUR") : "PLN";
   const money = (n, c = cur) => (c === "EUR" ? fmtEur(n, "EUR") : fmtZl(n));
   const fee = gift && delivery === "inpost" ? inpostNet : 0;   // net PLN, on top of the product
@@ -533,7 +533,7 @@ export default function BlackWeek() {
                     <div className="bwc-opts bwc-opts--2">
                       {icePk.map((p) => (
                         <button key={p.id} type="button" className={`bwc-opt ${icePkg?.id === p.id ? "on" : ""}`} onClick={() => { setIcePkg(p); setIceStart(""); }}>
-                          <b>{p.name_pl}</b><small>{p.desc_pl || `${p.days} ${p.days === 1 ? "dzień" : "dni"} na lodzie`}</small><em>{fmtEur(p.price, p.currency)} netto / osoba</em>
+                          <b>{p.name_pl}</b><small>{p.desc_pl || `${p.days} ${p.days === 1 ? "dzień" : "dni"} na lodzie`}</small><em>{fmtEur(p.price, p.currency)} brutto / osoba</em>
                         </button>
                       ))}
                     </div>

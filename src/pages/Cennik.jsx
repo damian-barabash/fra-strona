@@ -171,7 +171,7 @@ export default function Cennik() {
                   {icePackages.map((pk) => (
                     <li key={pk.id}>
                       <span>{L(pk, "name")} <i>{L(pk, "sessions")}</i></span>
-                      <b>{fmtEur(pk.price, pk.currency)} <small className="cn-net">{t("card.net")}</small></b>
+                      <b>{fmtEur(pk.price, pk.currency)} <small className="cn-net">{t("card.grossShort")}</small></b>
                     </li>
                   ))}
                 </ul>

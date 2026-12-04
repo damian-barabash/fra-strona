@@ -418,3 +418,4 @@
 /* what is being booked (product line under the title) */
 .ri-head__product { margin: -6px 0 14px; font: 700 11.5px/1.4 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); position: relative; z-index: 1; }
 .ri-head__product i { color: var(--ice); font-style: normal; margin: 0 4px; }
+.ri-pkg__price small { font: 600 11px var(--font-body); color: var(--muted); letter-spacing: 0; }

@@ -11,7 +11,7 @@ import ProductCard from "../components/ProductCard";
 import StepTag from "../components/StepTag";
 import InvoiceFields from "../components/InvoiceFields";
 import { EMPTY_INVOICE, invoiceProblem, invoicePayload } from "../lib/invoice";
-import { fmtGross } from "../lib/vat";
+import { fmtGross, netOfGross } from "../lib/vat";
 import { usePayRedirect } from "../lib/pay";
 import { addToCart } from "../lib/pixel";
 import { useDiscount, valueLabel } from "../lib/discount";
@@ -60,10 +60,12 @@ function RezerwacjaIceFlow() {
   // a package switch (or a day sold out meanwhile) can strand the picked start date — drop it
   useEffect(() => { if (start && win && !allowed.has(start)) setStart(""); }, [allowed, start, win]);
   const end = start ? addDays(start, days - 1) : "";
+  // Lapland prices are gross (VAT included) — the card and the discount math take the net derived from it
   const total = (pkg?.price || 0) * persons;
+  const net = netOfGross(total);
   const entry = preset ? 1 : 0;   // the step the visitor starts on
   const disc = useDiscount({ kind: "ice", firstStep: stepIdx === entry });
-  const pv = disc.preview({ package_id: pkg?.id, net: total, currency: pkg?.currency || "EUR", persons });
+  const pv = disc.preview({ package_id: pkg?.id, net, currency: pkg?.currency || "EUR", persons });
   const discOn = !!(pv?.ok && pv.ready && pv.off > 0);
 
   const STEPS = ["pakiet", "termin", "produkt", "dane", "platnosc"];
@@ -117,7 +119,7 @@ function RezerwacjaIceFlow() {
                 <div className="ri-chips">
                   {pkg && <span className="lp-frost-chip"><b>{t("ice.sPkg")}</b>{L(pkg, "name")}</span>}
                   {start && <span className="lp-frost-chip"><b>{t("ice.sDate")}</b>{fmtDay(start, lang)}{days > 1 ? ` – ${fmtDay(end, lang)}` : ""}</span>}
-                  {pkg && <span className="lp-frost-chip"><b>{t("ice.total")}</b>{fmtEur(total, pkg.currency)} {t("card.net")}</span>}
+                  {pkg && <span className="lp-frost-chip"><b>{t("ice.total")}</b>{fmtEur(total, pkg.currency)} {t("card.grossShort")}</span>}
                   {disc.code && (disc.status === "ok" || disc.status === "landing") && (
                     <span className="lp-frost-chip" data-disc-target="3" style={disc.status === "landing" ? { opacity: 0 } : undefined}><b>{t("disc.line")}</b>{disc.code.code} · {valueLabel(disc.code, t)}</span>
                   )}
@@ -144,7 +146,7 @@ function RezerwacjaIceFlow() {
                         <span className="ri-pkg__days">{pk.days}<i>{pk.days === 1 ? t("ice.day") : t("ice.days")}</i></span>
                         <span className="ri-pkg__name">{L(pk, "name")}</span>
                         <span className="ri-pkg__sessions">{L(pk, "sessions")}</span>
-                        <span className="ri-pkg__price">{fmtEur(pk.price, pk.currency)}</span>
+                        <span className="ri-pkg__price">{fmtEur(pk.price, pk.currency)} <small>{t("card.grossShort")}</small></span>
                       </button>
                     ))}
                   </div>
@@ -175,7 +177,7 @@ function RezerwacjaIceFlow() {
                     title={`${L(laponia, "title") || "ICE DRIVING EXPERIENCE"} · ${L(pkg, "name")}`}
                     subtitle={L(pkg, "desc")} code={`${pkg?.days || 1} ${pkg?.days === 1 ? t("ice.day") : t("ice.days")}`}
                     photo={laponia?.photo} photos={Array.isArray(laponia?.photos) ? laponia.photos : []}
-                    price={total} currency={pkg?.currency || "EUR"} pricePln={Math.round(total * eurRate)}
+                    price={net} currency={pkg?.currency || "EUR"} pricePln={net * eurRate}
                     lines={[[t("ice.sPkg"), L(pkg, "name")], [t("ice.sessions") || "SESJE", L(pkg, "sessions")], [t("ice.sDate"), `${fmtDay(start, lang)}${days > 1 ? ` – ${fmtDay(end, lang)}` : ""}`], [t("ice.persons"), String(persons)]]}
                     includes={lines(L(laponia, "includes"))}
                     onOrder={goNext} disc={{ d: disc, pv }}
@@ -223,7 +225,7 @@ function RezerwacjaIceFlow() {
                   <button className="btn btn--back" onClick={goPrev}><i className="btn__back">‹</i>{t("flota.bk.prev")}</button>
                   <div className="ri-foot__sum" data-disc-target="2">
                     {pkg && <span>{L(pkg, "name")}{persons > 1 ? ` · ${persons} ${t("ice.personsShort")}` : ""}</span>}
-                    {total > 0 && <b>{fmtEur(total, pkg?.currency)} <small style={{ font: "600 11px var(--font-body)", color: "var(--muted)" }}>{t("card.net")}</small></b>}
+                    {total > 0 && <b>{fmtEur(total, pkg?.currency)} <small style={{ font: "600 11px var(--font-body)", color: "var(--muted)" }}>{t("card.grossShort")}</small></b>}
                     {disc.status === "ok" && pv?.ok && <em className="dsc-foot">{t("disc.line")} {discOn ? `−${fmtMoney(pv.off)}` : valueLabel(disc.code, t)}</em>}
                   </div>
                   <button className={`btn lp-btn ${!canNext ? "is-locked" : ""}`} onClick={goNext}>

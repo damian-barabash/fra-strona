@@ -13,7 +13,7 @@ import { DiscountField } from "../components/Discount";
 import { EMPTY_INVOICE, invoiceProblem, invoicePayload } from "../lib/invoice";
 import { PACKAGES, carPrice, customPrice, fmtZl, isPoznan } from "../lib/flota";
 import { startDates, fmtEur } from "../lib/ice";
-import { gross, fmtMoney, round2 } from "../lib/vat";
+import { gross, fmtMoney, round2, netOfGross } from "../lib/vat";
 import { useDiscount, valueLabel } from "../lib/discount";
 import { viewContent, addToCart, initiateCheckout } from "../lib/pixel";
 import { useSeo } from "../lib/seo";
@@ -149,7 +149,7 @@ export default function SwietaVoucher() {
   const own = car === "own";
   const net = !cat ? 0
     : cat.kind === "track" ? (car && sessions ? (own ? customPrice(raw, sessions, track) : carPrice(car, sessions, track)) : 0)
-    : cat.kind === "ice" ? (icePkg?.price || 0)
+    : cat.kind === "ice" ? netOfGross(icePkg?.price || 0)   // Lapland prices are gross
     : cat.kind === "product" ? (variant ? variant.price : cat.variants?.length ? 0 : cat.price)
     : cat.kind === "trip" ? (tripPkg?.price || 0) : 0;
   const cur = cat?.kind === "track" ? "PLN" : cat?.kind === "ice" ? (icePkg?.currency || "EUR") : cat?.kind === "trip" ? (tripPkg?.currency || "EUR") : (cat?.cur || "PLN");
@@ -273,7 +273,7 @@ export default function SwietaVoucher() {
                           <span className="sw-cat__body">
                             <b>{c.title}</b>
                             <small>{c.sub}</small>
-                            <em>{X.from} {money(c.from, c.cur)} <i>{X.net}</i></em>
+                            <em>{X.from} {money(c.from, c.cur)} <i>{c.kind === "ice" ? X.gross : X.net}</i></em>
                           </span>
                           <span className="sw-cat__tick">✓</span>
                         </button>
@@ -324,7 +324,7 @@ export default function SwietaVoucher() {
                   <div className="sw-opts">
                     {icePackages.filter((p) => p.visible !== false).map((p) => (
                       <button key={p.id} className={`sw-opt ${icePkg?.id === p.id ? "on" : ""}`} onClick={() => { setIcePkg(p); setIceStart(""); }}>
-                        <b>{p.name_pl}</b><small>{p[en ? "desc_en" : "desc_pl"] || `${p.days} ${en ? "days" : "dni"}`}</small><em>{fmtEur(p.price, p.currency)} {X.net}</em>
+                        <b>{p.name_pl}</b><small>{p[en ? "desc_en" : "desc_pl"] || `${p.days} ${en ? "days" : "dni"}`}</small><em>{fmtEur(p.price, p.currency)} {X.gross}</em>
                       </button>
                     ))}
                   </div>
