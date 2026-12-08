@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useStore } from "../lib/store";
 import Nav from "../sections/Nav";
 import Footer from "../sections/Footer";
@@ -10,9 +11,13 @@ import { useSeo, breadcrumbs, SITE, clip } from "../lib/seo";
 // asymmetric bento pattern → an "unusual" broken-grid press wall
 const SPAN = ["xl", "sm", "tall", "sm", "wide", "sm", "sm", "tall", "wide", "sm", "xl", "sm", "sm", "wide", "sm", "tall"];
 const pad2 = (n) => String(n + 1).padStart(2, "0");
+// newest first: by year from the "date" field (desc), same year → manual order from the panel; no year → last
+const yearOf = (m) => { const y = String(m.date || "").match(/(19|20)\d{2}/); return y ? +y[0] : 0; };
+const byNewest = (a, b) => yearOf(b) - yearOf(a) || (a.sort ?? 0) - (b.sort ?? 0);
 
 export default function MediaPage() {
-  const { mediaList, L, t, cmsMode, isAdmin } = useStore();
+  const { mediaList: rawList, L, t, cmsMode, isAdmin } = useStore();
+  const mediaList = useMemo(() => [...rawList].sort(byNewest), [rawList]);
   useSeo({ title: "Media o nas", path: "/media-o-nas", description: "Fastline Racing Academy w mediach — publikacje, relacje i materiały wideo o szkoleniach na torze i zespole Fastline Racing.", jsonld: breadcrumbs([{ name: "Media o nas", path: "/media-o-nas" }]) });
   const editing = cmsMode && isAdmin;
   const [ref, inView] = useReveal();

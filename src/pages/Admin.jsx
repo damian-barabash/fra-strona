@@ -192,7 +192,7 @@ const CFG = {
   tracks: { label: "Tory", icon: "track",
     fields: [{ k: "name", t: "text", l: "Nazwa toru (np. ŁÓDŹ)" }, { k: "full_name", t: "text", l: "Pełna nazwa (np. TOR ŁÓDŹ)" }, { k: "country_pl", t: "text", l: "Państwo" }, { k: "turns", t: "text", l: "Liczba zakrętów" }, { k: "length", t: "text", l: "Długość (metry)" }, { k: "width", t: "text", l: "Szerokość (metry)" }, { k: "description_pl", t: "textarea", l: "Opis" }, { k: "map", t: "image", l: "Mapa toru" }],
     title: (r) => r.full_name || r.name },
-  media: { label: "Media o nas", icon: "news", note: "Artykuły i publikacje prasowe. Zalecany rozmiar zdjęcia ok. 1000×560 px.",
+  media: { label: "Media o nas", icon: "news", note: "Artykuły i publikacje prasowe. Na stronie od najnowszych: kolejność wg roku w polu „Data / rok”, w tym samym roku — wg kolejności tutaj. Zalecany rozmiar zdjęcia ok. 1000×560 px.",
     fields: [{ k: "title_pl", t: "text", l: "Tytuł" }, { k: "tag_pl", t: "text", l: "Kategoria / tag" }, { k: "source", t: "text", l: "Źródło / medium" }, { k: "date", t: "text", l: "Data / rok" }, { k: "excerpt_pl", t: "textarea", l: "Krótki opis" }, { k: "url", t: "text", l: "Link do artykułu" }, { k: "photo", t: "image", l: "Zdjęcie / okładka" }],
     title: (r) => `${r.source ? r.source + " · " : ""}${r.title_pl || ""}` },
   banners: { label: "Banery", icon: "image", note: "Blok reklamowy pod hero. Brak banerów = blok ukryty. DESKTOP 1600×420 px, MOBILNY 900×700 px.",
