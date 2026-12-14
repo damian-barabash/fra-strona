@@ -17,7 +17,7 @@ export type Code = {
   target: Target | null; valid_from: string | null; valid_to: string | null; active: boolean;
   reserved_booking: string | null; reserved_email: string | null; reserved_until: string | null; used_at: string | null; used_booking: string | null;
 };
-export type Target = { kind: "track" | "ice" | "product" | "trip"; car_id?: string | null; sessions?: number | null; package_id?: string | null; slug?: string | null; variant?: string | null;
+export type Target = { kind: "track" | "ice" | "product" | "trip" | "heels"; package?: string | null; car_id?: string | null; sessions?: number | null; package_id?: string | null; slug?: string | null; variant?: string | null;
   // gift vouchers (/swieta-2026) also carry the circuit group the price was set for, and an optional preset date
   track?: "lodz" | "poznan" | null; term_id?: string | null; date_from?: string | null };
 
@@ -26,6 +26,7 @@ export const REASON: Record<string, string> = {
   used: "Ten kod został już wykorzystany — każdy kod działa tylko raz.",
   disabled: "Ten kod został wyłączony.",
   expired: "Ten kod stracił ważność.",
+  heels: "To voucher na Heels on the Track — termin rezerwujemy telefonicznie: Łukasz +48 603 102 665. Podaj kod przy rozmowie.",
   early: "Ten kod zacznie działać później.",
   reserved: "Ten kod jest właśnie używany w innej, niedokończonej płatności. Spróbuj ponownie za godzinę.",
   voucher: "To kod vouchera prezentowego — termin z voucherem rezerwujemy telefonicznie lub mailowo: +48 603 102 665, racingacademy@fastline.pl.",
@@ -127,6 +128,7 @@ export async function describeTarget(c: Code): Promise<{ label: string; url: str
     const i = t.variant ? variantsOf(p?.packages_pl).indexOf(t.variant) : -1;
     return { label: `${p?.title_pl || t.slug}${t.variant ? ` · ${t.variant}` : ""}`, url: `/zakup?produkt=${encodeURIComponent(t.slug ?? "")}${i >= 0 ? `&wariant=${i}` : ""}&${k}` };
   }
+  if (t.kind === "heels") return { label: `Heels on the Track${t.package ? ` · Pakiet ${t.package === "premium" ? "PREMIUM PORSCHE" : "BASIC"}` : ""}`, url: "" };
   if (t.kind === "trip") {
     if (t.package_id) {
       const { data: pk } = await db.from("trip_packages").select("name_pl, product_slug").eq("id", t.package_id).maybeSingle();

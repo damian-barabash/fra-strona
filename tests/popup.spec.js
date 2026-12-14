@@ -23,6 +23,11 @@ async function mockSite(page, rows = [POPUP], { force = true } = {}) {
   const hits = [];
   await page.addInitScript((f) => { try { localStorage.setItem("fra_cookies", "all"); if (f) localStorage.setItem("fra_popup_force", "1"); } catch {} }, force);
   await page.route("**/rest/v1/popups*", (route) => route.fulfill({ json: rows }));
+  // campaign pop-ups (Black Week, Święta) take precedence over this one — switched off in these tests
+  await page.route("**/rest/v1/content*", async (route) => {
+    const r = await route.fetch(); const j = await r.json();
+    return route.fulfill({ response: r, json: Array.isArray(j) ? j.filter((x) => !["sw.on", "bw.on"].includes(x.key)) : j });
+  });
   await page.route("**/rest/v1/rpc/popup_hit*", (route) => { hits.push(JSON.parse(route.request().postData() || "{}").p_kind); return route.fulfill({ status: 204, body: "" }); });
   return hits;
 }

@@ -633,3 +633,8 @@
   .adm-bw-switch { flex-direction: column; align-items: flex-start; }
 }
 .adm-kind--bw { background: #0b0b0c !important; margin-left: 4px; }
+/* Vouchery świąteczne — the campaign switch in holiday red */
+.adm-sw-switch.is-on { background: #7d0710; border-color: #7d0710; border-left-color: #d4a63a; }
+.adm-sw-switch.is-on small { color: #f3d9d9; }
+.adm-sw-switch .adm-bw-toggle.on { background: linear-gradient(180deg, #fbe7a8, #c99a2e); }
+.adm-sw-switch .adm-bw-toggle.on i { background: #7d0710; }

@@ -8,6 +8,7 @@ import WhatsAppFab from "./components/WhatsAppFab";
 import SyncIndicator from "./components/SyncIndicator";
 import SitePopup from "./components/SitePopup";
 import BlackWeekPopup from "./components/BlackWeekPopup";
+import SwietaPopup from "./components/SwietaPopup";
 import { pageView } from "./lib/pixel";
 
 const { Mariusz, MediaPage, Szkola, Flota, Auto, Rezerwacja, Kalendarz, Produkty, Produkt, RezerwacjaIce,
@@ -155,6 +156,7 @@ export default function App() {
       <SyncIndicator />
       <SitePopup />
       <BlackWeekPopup />
+      <SwietaPopup />
       <CookieBar />
     </>
   );

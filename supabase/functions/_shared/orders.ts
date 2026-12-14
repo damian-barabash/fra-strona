@@ -156,7 +156,8 @@ const PLACEHOLDER = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/me
 async function sendGiftMails(o: any) {
   const details = summaryRows(o);
   const T = o.is_test ? "[TEST] " : "";
-  const link = `${SITE}/rezerwacja?kod=${encodeURIComponent(o.voucher_code)}`;
+  const heels = o.voucher_target?.kind === "heels";   // Heels on the Track: booked by phone only
+  const link = heels ? `${SITE}/kontakt` : `${SITE}/rezerwacja?kod=${encodeURIComponent(o.voucher_code)}`;
   const gold = "#d4a63a";
   let body = `<p>Cześć ${esc((o.full_name || "").split(" ")[0])}!</p>
     <p>Prezent gotowy 🎄 Dziękujemy — voucher Fastline Racing Academy dla <b>${esc(o.voucher_for)}</b> jest opłacony i czeka w załączniku.</p>
@@ -170,14 +171,14 @@ async function sendGiftMails(o: any) {
       </div>
     </div>
     <p style="margin:0 0 6px"><b>Jak wykorzystać voucher?</b></p>
-    <ol style="margin:0 0 16px;padding-left:20px;line-height:1.7">
+    ${heels ? `<p style="margin:0 0 16px;line-height:1.7">Zadzwoń lub napisz do nas, podaj kod, a zapiszemy obdarowaną osobę na wybraną edycję <b>Heels on the Track</b>.</p>` : `<ol style="margin:0 0 16px;padding-left:20px;line-height:1.7">
       <li><b>Online</b> — wpisz kod w polu „Mam kod” w konfiguratorze na stronie i wybierz termin (za 0 zł).</li>
       <li><b>U nas</b> — zadzwoń lub napisz, podaj kod, a my zarezerwujemy termin.</li>
-    </ol>`;
+    </ol>`}`;
   if (o.delivery === "inpost") body += `<p style="background:#fff7e6;border-left:4px solid ${gold};padding:12px 14px;font-size:14px">📦 Drukowany voucher wyślemy do Paczkomatu InPost <b>${esc(o.delivery_data?.locker)}</b>${o.delivery_data?.address ? ` (${esc(o.delivery_data.address)})` : ""}. Dostaniesz SMS od InPost, gdy przesyłka będzie gotowa do odbioru.</p>`;
   body += details + invoiceBox(o.invoice, false);
   body += `<p style="font-size:13px;color:#6c7075">Pytania? Łukasz: <a href="tel:+48603102665" style="color:#e30613">+48 603 102 665</a> · <a href="mailto:racingacademy@fastline.pl" style="color:#e30613">racingacademy@fastline.pl</a></p>`;
-  body += button(link, "Wykorzystaj voucher online");
+  body += button(link, heels ? "Skontaktuj się z nami" : "Wykorzystaj voucher online");
   if (o.is_test) body = `<p>${chip("TEST — bez płatności")}</p>` + body;
   const att = [{ filename: `Voucher_FRA_${o.voucher_code}.jpg`, path: PLACEHOLDER }];
   const c = await sendMail(o.email, `${T}🎁 Twój voucher świąteczny ${o.voucher_code} — Fastline Racing Academy`,

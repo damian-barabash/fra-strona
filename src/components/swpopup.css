@@ -1,0 +1,79 @@
+/* Święta 2026 — holiday pop-up + the badge in the bottom-left corner (components/SwietaPopup.jsx).
+   Look of the campaign: deep red velvet, gold frame, the film inside, gold button. */
+
+html.swp-lock { overflow: hidden; }
+.swp { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; }
+.swp__bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(70,4,10,.78), rgba(8,0,2,.9)); animation: swpFade .45s ease both; }
+@media (min-width: 901px) and (hover: hover) { .swp__bg { backdrop-filter: blur(6px); } }
+.swp.is-closing .swp__bg { animation: swpFadeOut .5s ease .1s both; }
+
+/* the whole card (film + bar) fits on the screen: width limited by the height left for the 16:9 film */
+.swp__card { position: relative; width: min(1120px, 100%, calc((100svh - 150px) * 16 / 9)); transform-origin: 0 0; container-type: inline-size;
+  background: linear-gradient(160deg, #a10c17, #5e0309 70%); padding: clamp(6px, 1.1cqw, 14px);
+  box-shadow: inset 0 0 0 2px #d4a63a, inset 0 0 0 4px rgba(0,0,0,.25), 0 40px 120px rgba(0,0,0,.85), 0 0 120px rgba(212,166,58,.18);
+  animation: swpIn .75s cubic-bezier(.16, 1, .3, 1) both; }
+.swp.is-closing .swp__card { animation: none; transition: transform .62s cubic-bezier(.7, 0, .2, 1), box-shadow .62s ease; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.swp.is-closing .swp__x, .swp.is-closing .swp__bar { opacity: 0; transition: opacity .15s ease; }
+
+.swp__film { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #120204; outline: 1px solid rgba(212,166,58,.75); }
+.swp__film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.swp__sweep { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,225,160,.22) 47%, rgba(255,225,160,.05) 53%, transparent 62%);
+  transform: translateX(-100%); animation: swpSweep 2.2s cubic-bezier(.4, 0, .2, 1) .5s both; }
+
+.swp__bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: clamp(10px, 1.4cqw, 18px) clamp(4px, .8cqw, 10px) clamp(4px, .5cqw, 6px);
+  animation: swpUp .7s cubic-bezier(.16, 1, .3, 1) .45s both; }
+.swp__txt { min-width: 0; color: #fff; }
+.swp__eyebrow { display: block; font: 800 clamp(9px, 1cqw, 12px)/1 var(--font-display); letter-spacing: .16em; color: #e9c46a; }
+.swp__txt b { display: block; margin-top: 6px; font: 900 clamp(14px, 1.9cqw, 22px)/1.15 var(--font-display); text-transform: uppercase; }
+
+.swp__cta { flex: none; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .55em; border: 0; border-radius: 0; cursor: pointer;
+  padding: 1.05em 1.7em; color: #3a0306; font: 900 clamp(13px, 1.6cqw, 19px)/1 var(--font-display); letter-spacing: .03em; white-space: nowrap;
+  background: linear-gradient(180deg, #fbe7a8 0%, #e9c46a 40%, #c99a2e 62%, #f2d58a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 10px 28px rgba(0,0,0,.35);
+  transition: transform .2s ease, box-shadow .25s ease, filter .2s ease; animation: swpPulse 2.6s ease-in-out 1.4s infinite; }
+.swp__cta i { font-style: normal; font-size: 1.25em; line-height: .8; transition: transform .2s ease; }
+.swp__cta::after { content: ""; position: absolute; inset: -40% auto -40% -60%; width: 40%; transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: swpShine 3.4s ease-in-out infinite 1.2s; }
+.swp__cta:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px #fff, 0 16px 40px rgba(0,0,0,.45), 0 0 30px rgba(233,196,106,.45); }
+.swp__cta:hover i { transform: translateX(4px); }
+.swp__gift { width: 1.1em; height: 1.1em; flex: none; }
+
+.swp__x { position: absolute; top: clamp(12px, 1.8cqw, 22px); right: clamp(12px, 1.8cqw, 22px); width: 44px; height: 44px; display: grid; place-items: center; z-index: 2;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(212,166,58,.6); cursor: pointer; animation: swpFade .4s ease .4s both; }
+.swp__x svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 2.4; fill: none; stroke-linecap: square; transition: transform .25s ease; }
+.swp__x:hover svg { transform: rotate(90deg) scale(1.08); }
+.swp__x:focus-visible, .swp__cta:focus-visible, .swp-pill:focus-visible { outline: 2px solid #e9c46a; outline-offset: 3px; }
+
+/* narrow screens: text above, the button full width */
+@container (max-width: 620px) {
+  .swp__bar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .swp__txt { text-align: center; }
+  .swp__cta { justify-content: center; padding: 17px 14px; font-size: 16px; }
+  .swp__x { width: 38px; height: 38px; top: 10px; right: 10px; }
+  .swp__x svg { width: 18px; height: 18px; }
+}
+
+/* ---- the badge in the corner ---- */
+.swp-pill { position: fixed; left: 16px; bottom: 16px; z-index: 320; width: 232px; padding: 0; border: 0; cursor: pointer; background: #7d0710; text-align: left;
+  box-shadow: 0 0 0 2px #d4a63a, 0 14px 40px rgba(0,0,0,.5); animation: swpPill .5s cubic-bezier(.16, 1, .3, 1) both; transition: transform .2s ease, box-shadow .2s ease; }
+.swp-pill:hover { transform: translateY(-3px); box-shadow: 0 0 0 2px #f2d58a, 0 20px 50px rgba(0,0,0,.55), 0 0 30px rgba(233,196,106,.3); }
+.swp-pill__img { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #120204; }
+.swp-pill__img video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.swp-pill__cta { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; color: #3a0306; font: 900 12px/1 var(--font-display);
+  background: linear-gradient(180deg, #fbe7a8 0%, #e9c46a 45%, #c99a2e 60%, #f2d58a 100%); }
+.swp-pill__cta i { font-style: normal; font-size: 15px; line-height: .7; }
+.swp-pill__cta .swp__gift { width: 13px; height: 13px; }
+@media (max-width: 560px) { .swp-pill { width: 172px; left: 12px; bottom: 12px; } .swp-pill__cta { font-size: 11px; padding: 8px; } }
+
+@keyframes swpFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes swpFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes swpIn { from { opacity: 0; transform: translateY(26px) scale(.94); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes swpSweep { to { transform: translateX(100%); } }
+@keyframes swpUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes swpPill { from { opacity: 0; transform: translateY(20px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes swpShine { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+@keyframes swpPulse { 0%, 100% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 10px 28px rgba(0,0,0,.35); } 50% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 10px 28px rgba(0,0,0,.35), 0 0 0 6px rgba(233,196,106,.22); } }
+@media (prefers-reduced-motion: reduce) {
+  .swp__card, .swp__sweep, .swp__bar, .swp__cta, .swp-pill, .swp__cta::after { animation: none !important; }
+}

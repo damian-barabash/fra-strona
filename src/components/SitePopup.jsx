@@ -4,6 +4,7 @@ import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
 import { cookieChoice } from "./CookieBar";
 import { bwOn } from "../lib/blackweek";
+import { swOn } from "../lib/swieta";
 import { automated, dismiss, firstView, isExternal, popupAllowedOn, saveTimeOnSite, timeOnSite, touch, wasDismissed } from "../lib/popup";
 
 // the layout (and the text sanitiser it needs) is fetched only when there is a pop-up to show
@@ -16,7 +17,7 @@ const hit = (id, kind) => { try { supabase.rpc("popup_hit", { p_id: id, p_kind: 
    for the rest of the visit; see lib/popup.js for what counts as a new visit. */
 export default function SitePopup() {
   const { popup, lang, cmsMode, isAdmin, raw } = useStore();
-  const bw = bwOn(raw);   // Black Friday Weeks has its own pop-up — the regular one waits
+  const bw = bwOn(raw) || swOn(raw);   // Black Friday Weeks and Święta have their own pop-ups — the regular one waits
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);

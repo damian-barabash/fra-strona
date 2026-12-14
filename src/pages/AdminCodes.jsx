@@ -58,6 +58,7 @@ function useTargetLabel() {
       const slug = t.slug || pk?.product_slug;
       return `${(getters.products || []).find((x) => x.slug === slug)?.title_pl || slug || "Wyprawa"} · ${pk?.name_pl || "dowolny pakiet"}`;
     }
+    if (t.kind === "heels") return `Heels on the Track · ${t.package === "premium" ? "PREMIUM PORSCHE" : "BASIC"} · realizacja telefoniczna`;
     return "—";
   };
 }

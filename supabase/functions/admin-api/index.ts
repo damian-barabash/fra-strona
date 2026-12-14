@@ -492,6 +492,9 @@ const PKG_NAME: Record<number, string> = { 3: "EXPERIENCE", 6: "SPORT", 9: "PERF
 const todayWaw = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
 const sessWord = (n: number) => (n === 3 ? "3 sesje" : `${n} sesji`);
 async function giftMode() { return (await cfg("gift_mode", "test")) === "live" ? "live" : "test"; }
+/* the whole holiday campaign (pop-up, page, configurator) has one switch: content sw.on — "0" = closed */
+async function swOn() { return String((await db.from("content").select("pl").eq("key", "sw.on").maybeSingle()).data?.pl ?? "1") !== "0"; }
+const HEELS_NAME: Record<string, string> = { basic: "BASIC", premium: "PREMIUM PORSCHE" };
 async function giftFee() { const v = parseFloat((await cfg("gift_inpost_net", "50")).replace(",", ".")); return Number.isFinite(v) && v >= 0 ? v : 50; }
 
 type GiftItem = { total: number; currency: string; label: string; carName: string; productName: string; packageName: string | null; sessions: number | null; target: Record<string, unknown>; termId?: string | null; dateFrom?: string | null; productSlug?: string | null; packageId?: string | null; tripPackageId?: string | null };
@@ -553,6 +556,22 @@ async function giftItem(g: any): Promise<GiftItem | { err: string }> {
     return { total, currency: prod.currency ?? "PLN", label, carName: variant || prod.title_pl, productName: prod.title_pl, packageName: variant || null, sessions: null,
       target: { kind: "product", slug: prod.slug, variant: variant || null, label }, productSlug: prod.slug };
   }
+  if (kind === "heels") {
+    // Heels on the Track — only on the holiday page; prices are the ones from heelsonthetrack.pl (content bw.heels.*, per person, net)
+    const pkg = g.package === "premium" ? "premium" : g.package === "basic" ? "basic" : "";
+    if (!pkg) return { err: "Wybierz pakiet Heels on the Track." };
+    const total = num((await db.from("content").select("pl").eq("key", `bw.heels.${pkg}`).maybeSingle()).data?.pl);
+    if (!total) return { err: "Brak ceny pakietu." };
+    let termId: string | null = null, termTxt = "";
+    if (g.term_id) {
+      const { data: t } = await db.from("terms").select("id, track, date, time, type, location_pl, visible").eq("id", g.term_id).maybeSingle();
+      if (!t || t.visible === false || String(t.date) < todayWaw() || t.type !== "heels") return { err: "Ten termin nie jest już dostępny — wybierz inny albo voucher bez daty." };
+      termId = t.id; termTxt = `${t.location_pl || (t.track === "poznan" ? "Tor Poznań" : "Tor Łódź")} · ${String(t.date).split("-").reverse().join(".")}${t.time ? ` ${t.time}` : ""}`;
+    }
+    const label = `Heels on the Track · Pakiet ${HEELS_NAME[pkg]}${termTxt ? ` · ${termTxt}` : ""}`;
+    return { total, currency: "PLN", label, carName: `Heels on the Track — ${HEELS_NAME[pkg]}`, productName: "HEELS ON THE TRACK", packageName: `Pakiet ${HEELS_NAME[pkg]}`, sessions: null,
+      target: { kind: "heels", package: pkg, term_id: termId, label }, termId, productSlug: "heels-on-the-track" };
+  }
   if (kind === "trip") {
     const { data: pkg } = await db.from("trip_packages").select("*").eq("id", g.package_id ?? "").maybeSingle();
     if (!pkg || pkg.visible === false) return { err: "Wybierz pakiet wyprawy." };
@@ -566,6 +585,7 @@ async function giftItem(g: any): Promise<GiftItem | { err: string }> {
 }
 
 async function createGiftBooking(p: any, req: Request) {
+  if (!(await swOn())) return json({ ok: false, error: "Akcja świąteczna jest zakończona." }, 409);
   const payer = payerOf(p); if ("err" in payer) return json({ ok: false, error: payer.err }, 400);
   const item = await giftItem(p.gift); if ("err" in item) return json({ ok: false, error: item.err }, 400);
   if (!item.total) return json({ ok: false, error: "Brak ceny." }, 400);
@@ -682,7 +702,7 @@ async function dropGiftCode(id: string, remove: boolean) {
 }
 
 /* PUBLIC: how the holiday page behaves (test = no payment) and what the printed voucher costs */
-async function giftInfo() { return json({ ok: true, mode: await giftMode(), inpost_net: await giftFee() }); }
+async function giftInfo() { return json({ ok: true, mode: await giftMode(), on: await swOn(), inpost_net: await giftFee() }); }
 
 /* ADMIN: Vouchery świąteczne — list with the code state, shipping and offline redemption */
 async function giftsAdmin(action: string, p: any, me: Admin): Promise<Response> {
@@ -694,12 +714,17 @@ async function giftsAdmin(action: string, p: any, me: Admin): Promise<Response> 
     const usedIds = (dc ?? []).map((c: any) => c.used_booking).filter(Boolean);
     const { data: ub } = usedIds.length ? await db.from("bookings").select("id, number, term_label, full_name").in("id", usedIds) : { data: [] as any[] };
     const byCode = new Map((dc ?? []).map((c: any) => [c.code, { ...c, used_order: (ub ?? []).find((b: any) => b.id === c.used_booking) ?? null }]));
-    return json({ ok: true, mode: await giftMode(), inpost_net: await giftFee(), rows: (rows ?? []).map((r: any) => ({ ...r, code_state: byCode.get(r.voucher_code) ?? null })) });
+    return json({ ok: true, mode: await giftMode(), on: await swOn(), inpost_net: await giftFee(), rows: (rows ?? []).map((r: any) => ({ ...r, code_state: byCode.get(r.voucher_code) ?? null })) });
   }
   const id = String(p?.id ?? "");
   const { data: o } = id ? await db.from("bookings").select("*").eq("id", id).maybeSingle() : { data: null };
   if (action === "gifts.mode") {
     if (!can(me, "settings")) return json({ ok: false, error: "forbidden", perm: true }, 403);
+    // the campaign switch (pop-up + page + configurator), sent without a mode
+    if (p?.on != null && p?.mode == null) {
+      await db.from("content").upsert({ key: "sw.on", pl: p.on ? "1" : "0", kind: "url", updated_at: new Date().toISOString() });
+      return json({ ok: true, on: !!p.on });
+    }
     const v = p?.mode === "live" ? "live" : "test";
     await db.from("app_config").upsert({ key: "gift_mode", value: v });
     if (p?.inpost_net != null && Number.isFinite(Number(p.inpost_net))) await db.from("app_config").upsert({ key: "gift_inpost_net", value: String(Math.max(0, Number(p.inpost_net))) });
@@ -750,6 +775,7 @@ async function checkDiscount(p: any, req: Request) {
   }
   const why = stateOf(c, "", true);
   if (why) return json({ ok: false, reason: why, error: REASON[why] });
+  if ((c.target as any)?.kind === "heels") return json({ ok: false, reason: "heels", error: REASON.heels });
   const t = await describeTarget(c);
   return json({
     ok: true, eur_pln: await eurRate(),

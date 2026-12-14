@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../lib/store";
+import { giftHref } from "../lib/swieta";
 import { EText } from "../components/Editable";
 import { MENU_A, MENU_CTA, MENU_CTA2, MENU_HREF, hrefKey, ABOUT_ITEMS, ORDER_KEY, menuOrder } from "../lib/menu";
 
@@ -69,7 +70,7 @@ export default function Nav() {
                 onClick={(e) => { if (editing) { e.preventDefault(); return; } window.scrollTo({ top: 0 }); }}>
                 <EText id={MENU_CTA} /> <i>›</i>
               </Link>
-              <Link to={hrefOf(MENU_CTA2).startsWith("/") ? hrefOf(MENU_CTA2) : "/voucher"} className="nav__cta nav__cta--dark"
+              <Link to={giftHref(raw, hrefOf(MENU_CTA2).startsWith("/") ? hrefOf(MENU_CTA2) : "/voucher")} className="nav__cta nav__cta--dark"
                 onClick={(e) => { if (editing) { e.preventDefault(); return; } window.scrollTo({ top: 0 }); }}>
                 <svg className="nav__gift" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9" /><path d="M2 7h20v5H2z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" /></svg><EText id={MENU_CTA2} /> <i>›</i>
               </Link>
@@ -85,7 +86,7 @@ export default function Nav() {
         <button className="mobile-menu__close" aria-label="close">×</button>
         {[MENU_CTA, MENU_CTA2, ...MENU_A, ...order].map((id) =>
           id === MENU_CTA || id === MENU_CTA2 ? (
-            <Link key={id} to={hrefOf(id).startsWith("/") ? hrefOf(id) : (id === MENU_CTA ? "/rezerwacja" : "/voucher")} className={`mobile-menu__cta ${id === MENU_CTA2 ? "mobile-menu__cta--dark" : ""}`}
+            <Link key={id} to={id === MENU_CTA2 ? giftHref(raw, hrefOf(id).startsWith("/") ? hrefOf(id) : "/voucher") : hrefOf(id).startsWith("/") ? hrefOf(id) : "/rezerwacja"} className={`mobile-menu__cta ${id === MENU_CTA2 ? "mobile-menu__cta--dark" : ""}`}
               onClick={(e) => { if (editing) { e.preventDefault(); return; } setOpen(false); window.scrollTo({ top: 0 }); }}>{id === MENU_CTA2 && <svg className="nav__gift" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9" /><path d="M2 7h20v5H2z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" /></svg>}<EText id={id} /> ›</Link>
           ) : id === "nav.about" ? (
             <div className="mobile-menu__group" key={id} onClick={(e) => e.stopPropagation()}>

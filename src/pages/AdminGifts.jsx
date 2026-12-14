@@ -77,6 +77,14 @@ export default function GiftsTab({ OrderDrawer }) {
     if (!r.ok) alert(r.error || "Błąd"); reload();
   };
 
+  const toggleCampaign = async () => {
+    const next = !d?.on;
+    if (!confirm(next ? "WŁĄCZYĆ akcję świąteczną?\nPop-up z filmem zobaczy każdy odwiedzający, a „KUP PREZENT” w menu i na głównej poprowadzi na /swieta-2026."
+      : "WYŁĄCZYĆ akcję świąteczną?\nPop-up zniknie, strona i konfigurator pokażą „akcja zakończona”, serwer przestanie przyjmować zamówienia, a „KUP PREZENT” wróci do zwykłego vouchera.")) return;
+    setBusy("on"); const r = await adminCall("gifts.mode", { on: next }); setBusy("");
+    if (!r.ok) alert(r.error || "Błąd"); else window.location.reload();   // the site reads the switch from the page data
+  };
+
   // quick check at the desk: type / paste a code, see what it is for and whether it still works
   const hit = useMemo(() => { const c = normCode(check); return c.length >= 6 ? rows.find((b) => (b.voucher_code || "") === c) : null; }, [check, rows]);
 
@@ -88,13 +96,24 @@ export default function GiftsTab({ OrderDrawer }) {
         <button className="adm-btn" onClick={reload}>Odśwież</button>
       </div>
 
+      <div className={`adm-bw-switch adm-sw-switch ${d?.on ? "is-on" : ""}`}>
+        <div>
+          <b>{d?.on ? "AKCJA ŚWIĄTECZNA WŁĄCZONA" : "AKCJA ŚWIĄTECZNA WYŁĄCZONA"}</b>
+          <small>{d?.on ? "Pop-up z filmem widzi każdy odwiedzający (raz na wizytę, potem plakietka w lewym dolnym rogu). „KUP PREZENT” w menu i na głównej prowadzi na /swieta-2026. Zamówienia działają."
+            : "Pop-up ukryty, /swieta-2026 i konfigurator pokazują „akcja zakończona”, serwer nie przyjmuje zamówień. „KUP PREZENT” prowadzi do zwykłego vouchera."}</small>
+        </div>
+        {can("settings")
+          ? <button className={`adm-bw-toggle ${d?.on ? "on" : ""}`} disabled={busy === "on" || !d} onClick={toggleCampaign} aria-pressed={!!d?.on}><i /><span>{d?.on ? "WŁ." : "WYŁ."}</span></button>
+          : <small>Przełącza osoba z uprawnieniem „Ustawienia”.</small>}
+      </div>
+
       <div className="adm-gift-mode">
         <span>Strona świąteczna:</span>
         <b className={`adm-badge adm-badge--${d?.mode === "live" ? "ok" : "warn"}`}>{d?.mode === "live" ? "PŁATNOŚCI WŁĄCZONE (Tpay)" : "TRYB TESTOWY — bez płatności"}</b>
         {can("settings") && (d?.mode === "live"
           ? <button className="adm-mini" disabled={busy === "mode"} onClick={() => setMode("test")}>Przełącz na test</button>
           : <button className="adm-mini adm-mini--dark" disabled={busy === "mode"} onClick={() => setMode("live")}>Włącz płatności</button>)}
-        <small>Wydruk + Paczkomat: {d?.inpost_net ?? 50} zł netto</small>
+        <small>Wydruk + Paczkomat: {Number(d?.inpost_net ?? 50) > 0 ? `${d?.inpost_net ?? 50} zł netto` : "gratis"}</small>
       </div>
 
       <div className="adm-gift-kpis">

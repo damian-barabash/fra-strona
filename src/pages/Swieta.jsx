@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { useStore } from "../lib/store";
 import Nav from "../sections/Nav";
 import Footer from "../sections/Footer";
@@ -10,21 +11,45 @@ import { GiftVoucher, Flake, GiftIcon } from "../components/GiftVoucher";
 import { useRevealOnScroll } from "../lib/hooks";
 import { vsrc } from "../lib/video";
 import { useSeo } from "../lib/seo";
+import { useGiftCats } from "../lib/giftCats";
+import { swOn } from "../lib/swieta";
+import { fmtZl } from "../lib/flota";
+import { fmtEur } from "../lib/ice";
 import "../sections/swieta.css";
 
 /* /swieta-2026 — hidden holiday page (only by the link: not in the menu, sitemap or prerender, noindex).
    Hero with the fleet in Santa hats and the looped campaign film, three steps, final CTA → the configurator. */
 export default function Swieta() {
-  const { t, lang } = useStore();
+  const { t, lang, raw, isAdmin } = useStore();
+  const on = swOn(raw);
   useSeo({ title: "Voucher świąteczny — prezent na torze", path: "/swieta-2026", noindex: true, description: t("sw.lead") });
   useRevealOnScroll([]);
   const go = "/swieta-2026/voucher";
+
+  if (!on && !isAdmin) return (
+    <div className="sw">
+      <Nav />
+      <main>
+        <section className="sw-hero sw-hero--off">
+          <div className="sw-velvet" />
+          <div className="container sw-off">
+            <span className="sw-eyebrow">ŚWIĘTA 2026 · FASTLINE RACING ACADEMY</span>
+            <h1 className="sw-h2">{lang === "en" ? "THE CHRISTMAS CAMPAIGN HAS ENDED" : "AKCJA ŚWIĄTECZNA ZAKOŃCZONA"}</h1>
+            <p className="sw-body">{lang === "en" ? "Gift vouchers are available all year round." : "Vouchery prezentowe kupisz u nas przez cały rok."}</p>
+            <Link to="/voucher" className="sw-btn sw-btn--gold"><GiftIcon />{lang === "en" ? "BUY A VOUCHER" : "KUP VOUCHER"}<span className="btn__arrow">›</span></Link>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
 
   return (
     <div className="sw">
       <ScrollProgress />
       <Nav />
       <main>
+        {!on && <div className="sw-teststrip sw-offstrip"><b>WYŁ.</b> AKCJA WYŁĄCZONA — widzisz stronę, bo jesteś zalogowany jako administrator. Klienci widzą „akcja zakończona”.</div>}
         <section className="sw-hero">
           <div className="sw-velvet" />
           <span className="sw-spark" style={{ left: "8%", top: "22%" }} /><span className="sw-spark" style={{ left: "46%", top: "12%", animationDelay: "-1.2s" }} /><span className="sw-spark" style={{ left: "90%", top: "30%", animationDelay: "-2.1s" }} />
@@ -40,6 +65,7 @@ export default function Swieta() {
               </div>
               <EText id="sw.tag" as="p" className="sw-tag reveal-up rv-d5" />
             </div>
+            <div className="sw-hero__side">
             <div className="sw-hero__cars" aria-hidden="true">
               <Flake className="sw-hero__flake" />
               <Flake className="sw-hero__flake sw-hero__flake--2" />
@@ -51,10 +77,13 @@ export default function Swieta() {
               </div>
               <div className="sw-road"><span /></div>
             </div>
+            <Countdown en={lang === "en"} />
+            </div>
           </div>
 
           <div className="container">
             <VideoCard />
+            <GiftGrid en={lang === "en"} />
           </div>
         </section>
 
@@ -102,6 +131,100 @@ export default function Swieta() {
       <Footer />
       <CmsBar />
     </div>
+  );
+}
+
+/* countdown to Christmas Eve, under the checkered road — only the running time, never the end date */
+const SW_END = new Date("2026-12-24T23:59:59+01:00").getTime();
+function Countdown({ en }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
+  const left = Math.max(0, SW_END - now);
+  if (!left) return null;
+  const s = Math.floor(left / 1000);
+  const parts = [[Math.floor(s / 86400), en ? "DAYS" : "DNI"], [Math.floor(s / 3600) % 24, en ? "HRS" : "GODZ"], [Math.floor(s / 60) % 60, "MIN"], [s % 60, "SEK"]];
+  return (
+    <div className="sw-count reveal-up rv-d3" role="timer" aria-label={en ? "Time left" : "Pozostały czas"}>
+      <span className="sw-count__lbl">{en ? "ORDER BEFORE CHRISTMAS" : "ZDĄŻ PRZED ŚWIĘTAMI"}</span>
+      <div className="sw-count__row">
+        {parts.map(([v, l], i) => (
+          <div key={l} className="sw-count__cell">
+            {i > 0 && <i aria-hidden="true">:</i>}
+            <b key={v}>{String(v).padStart(2, "0")}</b><small>{l}</small>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* every gift under the film, 3 in a row; a click opens the product card, its button opens the configurator
+   with that product already picked (/swieta-2026/voucher?prezent=<id>) */
+function GiftGrid({ en }) {
+  const cats = useGiftCats();
+  const [open, setOpen] = useState(null);
+  useRevealOnScroll([cats.length]);
+  if (!cats.length) return null;
+  const money = (n, c) => (c === "EUR" ? fmtEur(n, "EUR") : fmtZl(n));
+  const unit = (c) => (c.kind === "ice" ? (en ? "gross" : "brutto") : (en ? "net" : "netto"));
+  return (
+    <div className="sw-gifts" id="prezenty">
+      <div className="sw-gifts__head reveal-up">
+        <span className="sw-eyebrow">{en ? "PICK THE GIFT" : "WYBIERZ PREZENT"}</span>
+        <h2 className="sw-h2">{en ? "EVERYTHING WE SELL ONLINE" : "WSZYSTKO, CO SPRZEDAJEMY ONLINE"}</h2>
+      </div>
+      <div className="sw-gifts__grid">
+        {cats.map((c, i) => (
+          <button key={c.id} type="button" className={`sw-gift reveal-up rv-d${(i % 3) + 1}`} style={{ ["--cc"]: c.color }} onClick={() => setOpen(c)}>
+            <span className="sw-gift__img">{c.photo && <img src={c.photo} alt="" loading="lazy" sizes="(max-width: 600px) 92vw, (max-width: 1000px) 46vw, 380px" style={c.pos ? { objectPosition: c.pos } : undefined} />}<i className="sw-gift__more">{en ? "DETAILS" : "SZCZEGÓŁY"} ›</i></span>
+            <span className="sw-gift__body">
+              <b>{c.title}</b>
+              <small>{c.sub}</small>
+              <em>{en ? "from" : "od"} {money(c.from, c.cur)} <i>{unit(c)}</i></em>
+            </span>
+          </button>
+        ))}
+      </div>
+      {open && <GiftCard c={open} en={en} money={money} unit={unit} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function GiftCard({ c, en, money, unit, onClose }) {
+  const nav = useNavigate();
+  useEffect(() => {
+    const key = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    document.documentElement.classList.add("sw-lock");
+    return () => { window.removeEventListener("keydown", key); document.documentElement.classList.remove("sw-lock"); };
+  }, [onClose]);
+  const opts = c.kind === "heels" ? c.packages.map((p) => [p.name, `${money(p.price, "PLN")} ${unit(c)} · ${en ? "per person" : "za osobę"}`])
+    : c.kind === "product" ? (c.variants || []).map((v) => [v.name, `${money(v.price, c.cur)} ${unit(c)}`])
+    : c.kind === "trip" ? (c.packages || []).map((p) => [p.name_pl, `${money(p.price, p.currency || c.cur)} ${unit(c)}`]) : [];
+  const pick = () => nav(`/swieta-2026/voucher?prezent=${encodeURIComponent(c.id)}`);
+  // portal: the hero section is its own stacking context, the card has to sit above the fixed menu
+  return createPortal(
+    <div className="sw sw-gc" role="dialog" aria-modal="true" aria-label={c.title}>
+      <div className="sw-gc__bg" onClick={onClose} />
+      <div className="sw-gc__card" style={{ ["--cc"]: c.color }}>
+        <button type="button" className="sw-gc__x" onClick={onClose} aria-label={en ? "Close" : "Zamknij"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+        <div className="sw-gc__img">{c.photo && <img src={c.photo} alt="" sizes="(max-width: 760px) 100vw, 480px" style={c.pos ? { objectPosition: c.pos } : undefined} />}</div>
+        <div className="sw-gc__body">
+          <span className="sw-gc__eyebrow">{en ? "CHRISTMAS VOUCHER" : "VOUCHER ŚWIĄTECZNY"}</span>
+          <h3>{c.title}</h3>
+          <small className="sw-gc__sub">{c.sub}</small>
+          {c.desc && <p>{c.desc}</p>}
+          {c.points?.length > 0 && <ul>{c.points.map((p) => <li key={p}>{p}</li>)}</ul>}
+          {opts.length > 0 && <div className="sw-gc__opts">{opts.map(([n, pr]) => <div key={n}><b>{n}</b><span>{pr}</span></div>)}</div>}
+          <div className="sw-gc__foot">
+            <div className="sw-gc__price"><small>{en ? "from" : "od"}</small><b>{money(c.from, c.cur)}</b><i>{unit(c)}</i></div>
+            <button type="button" className="sw-btn sw-btn--gold" onClick={pick}><GiftIcon />{en ? "CHOOSE THIS GIFT" : "WYBIERAM TEN PREZENT"}<span className="btn__arrow">›</span></button>
+          </div>
+          <p className="sw-gc__note">{en ? "Open voucher or a fixed date · valid 12 months · e-mail in 3 minutes or a printed voucher in an envelope (free)" : "Voucher otwarty albo konkretny termin · ważny 12 miesięcy · e-mail w 3 minuty albo wydruk w kopercie (gratis)"}</p>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
