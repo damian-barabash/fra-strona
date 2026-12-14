@@ -175,7 +175,7 @@ async function sendGiftMails(o: any) {
       <li><b>Online</b> — wpisz kod w polu „Mam kod” w konfiguratorze na stronie i wybierz termin (za 0 zł).</li>
       <li><b>U nas</b> — zadzwoń lub napisz, podaj kod, a my zarezerwujemy termin.</li>
     </ol>`}`;
-  if (o.delivery === "inpost") body += `<p style="background:#fff7e6;border-left:4px solid ${gold};padding:12px 14px;font-size:14px">📦 Drukowany voucher wyślemy do Paczkomatu InPost <b>${esc(o.delivery_data?.locker)}</b>${o.delivery_data?.address ? ` (${esc(o.delivery_data.address)})` : ""}. Dostaniesz SMS od InPost, gdy przesyłka będzie gotowa do odbioru.</p>`;
+  if (o.delivery === "inpost") body += `<p style="background:#fff7e6;border-left:4px solid ${gold};padding:12px 14px;font-size:14px">📦 Drukowany voucher w eleganckim pudełku prezentowym wyślemy do Paczkomatu InPost <b>${esc(o.delivery_data?.locker)}</b>${o.delivery_data?.address ? ` (${esc(o.delivery_data.address)})` : ""}. Dostaniesz SMS od InPost, gdy przesyłka będzie gotowa do odbioru.</p>`;
   body += details + invoiceBox(o.invoice, false);
   body += `<p style="font-size:13px;color:#6c7075">Pytania? Łukasz: <a href="tel:+48603102665" style="color:#e30613">+48 603 102 665</a> · <a href="mailto:racingacademy@fastline.pl" style="color:#e30613">racingacademy@fastline.pl</a></p>`;
   body += button(link, heels ? "Skontaktuj się z nami" : "Wykorzystaj voucher online");

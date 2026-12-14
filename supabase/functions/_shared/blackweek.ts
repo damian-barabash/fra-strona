@@ -254,7 +254,7 @@ const voucherBox = (o: any) => !o.promo_data?.voucher?.code ? "" : `<div style="
     <div style="display:inline-block;margin-top:14px;padding:12px 18px;background:#f2f3f5;color:#0b0b0c;font-size:28px;font-weight:800;letter-spacing:4px">${esc(o.promo_data.voucher.code)}</div>
     <div style="font-size:12px;margin-top:10px;color:${SILVER}">ważny do ${dmy(o.promo_data.voucher.valid_to || "")}</div>
     <div style="font-size:13px;margin-top:12px;color:#d7d9dc;line-height:1.6">Osoba obdarowana wpisuje kod w polu „Mam kod” w konfiguratorze na stronie albo dzwoni do nas i podaje kod — rezerwacja za 0 zł.</div>
-    ${o.delivery === "inpost" ? `<div style="margin:16px 20px 0;padding:12px 14px;border:1px dashed #6b7077;font-size:13px;color:#fff;line-height:1.6">📦 Drukowany voucher w eleganckiej kopercie wyślemy do Paczkomatu InPost <b>${esc(o.delivery_data?.locker)}</b>${o.delivery_data?.address ? ` (${esc(o.delivery_data.address)})` : ""}. Dostaniesz SMS od InPost, gdy będzie gotowy do odbioru.</div>` : ""}
+    ${o.delivery === "inpost" ? `<div style="margin:16px 20px 0;padding:12px 14px;border:1px dashed #6b7077;font-size:13px;color:#fff;line-height:1.6">📦 Drukowany voucher w eleganckim pudełku prezentowym wyślemy do Paczkomatu InPost <b>${esc(o.delivery_data?.locker)}</b>${o.delivery_data?.address ? ` (${esc(o.delivery_data.address)})` : ""}. Dostaniesz SMS od InPost, gdy będzie gotowy do odbioru.</div>` : ""}
     ${silverBtn(`${SITE}/rezerwacja?kod=${encodeURIComponent(o.promo_data.voucher.code)}`, "Wykorzystaj voucher online")}
   </div>`;
 const silverBtn = (href: string, label: string) =>

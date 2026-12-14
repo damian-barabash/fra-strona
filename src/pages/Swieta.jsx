@@ -171,7 +171,7 @@ function GiftGrid({ en }) {
     <div className="sw-gifts" id="prezenty">
       <div className="sw-gifts__head reveal-up">
         <span className="sw-eyebrow">{en ? "PICK THE GIFT" : "WYBIERZ PREZENT"}</span>
-        <h2 className="sw-h2">{en ? "EVERYTHING WE SELL ONLINE" : "WSZYSTKO, CO SPRZEDAJEMY ONLINE"}</h2>
+        <h2 className="sw-h2">{en ? "A GIFT THAT RAISES THE PULSE" : "PREZENT, KTÓRY PRZYSPIESZA TĘTNO"}</h2>
       </div>
       <div className="sw-gifts__grid">
         {cats.map((c, i) => (
@@ -220,7 +220,7 @@ function GiftCard({ c, en, money, unit, onClose }) {
             <div className="sw-gc__price"><small>{en ? "from" : "od"}</small><b>{money(c.from, c.cur)}</b><i>{unit(c)}</i></div>
             <button type="button" className="sw-btn sw-btn--gold" onClick={pick}><GiftIcon />{en ? "CHOOSE THIS GIFT" : "WYBIERAM TEN PREZENT"}<span className="btn__arrow">›</span></button>
           </div>
-          <p className="sw-gc__note">{en ? "Open voucher or a fixed date · valid 12 months · e-mail in 3 minutes or a printed voucher in an envelope (free)" : "Voucher otwarty albo konkretny termin · ważny 12 miesięcy · e-mail w 3 minuty albo wydruk w kopercie (gratis)"}</p>
+          <p className="sw-gc__note">{en ? "Open voucher or a fixed date · valid 12 months · e-mail in 3 minutes or a printed voucher in a gift box (free)" : "Voucher otwarty albo konkretny termin · ważny 12 miesięcy · e-mail w 3 minuty albo wydruk w pudełku prezentowym (gratis)"}</p>
         </div>
       </div>
     </div>,

@@ -92,7 +92,7 @@ export default function SwietaPopup() {
         <div className="swp__bar">
           <div className="swp__txt">
             <span className="swp__eyebrow">{en ? "CHRISTMAS 2026 · FASTLINE RACING ACADEMY" : "ŚWIĘTA 2026 · FASTLINE RACING ACADEMY"}</span>
-            <b>{en ? "A voucher in 3 minutes — by e-mail or in an envelope" : "Voucher w 3 minuty — na maila albo w kopercie"}</b>
+            <b>{en ? "A voucher in 3 minutes — by e-mail or in a gift box" : "Voucher w 3 minuty — na maila albo w pudełku prezentowym"}</b>
           </div>
           <button type="button" className="swp__cta" onClick={go}><GiftIco />{cta} <i>›</i></button>
         </div>

@@ -406,7 +406,7 @@ export default function BlackWeek() {
                             <MailIco /><b>E-MAIL</b><small>Voucher i kod od razu po płatności.</small><em>0 zł</em>
                           </button>
                           <button type="button" className={`bwc-opt bwc-mode ${delivery === "inpost" ? "on" : ""}`} onClick={() => setDelivery("inpost")}>
-                            <BoxIco /><b>WYDRUK + PACZKOMAT</b><small>Elegancki wydruk w kopercie do Paczkomatu InPost, a e-mail z kodem od razu.</small><em>+{fmtZl(inpostNet)} netto</em>
+                            <BoxIco /><b>WYDRUK + PACZKOMAT</b><small>Elegancki wydruk w pudełku prezentowym do Paczkomatu InPost, a e-mail z kodem od razu.</small><em>+{fmtZl(inpostNet)} netto</em>
                           </button>
                         </div>
                         {delivery === "inpost" && (
@@ -597,7 +597,7 @@ export default function BlackWeek() {
                     <dl className="bwc-sum">
                       <div><dt>Program</dt><dd><b>{P.title}</b>{what.length > 0 && ` · ${what.join(" · ")}`}</dd></div>
                       <div><dt>Forma</dt><dd>{gift ? <>Voucher prezentowy dla <b>{giftFor}</b> · kod na mail, ważny 12 miesięcy</> : "Dla siebie"}</dd></div>
-                      {gift && <div><dt>Dostawa</dt><dd>{delivery === "inpost" ? `Wydruk w kopercie · Paczkomat ${inpost.locker.toUpperCase()}${inpost.point ? ` (${addressOf(inpost.point)})` : ""} + e-mail` : `E-mail · ${form.email}`}</dd></div>}
+                      {gift && <div><dt>Dostawa</dt><dd>{delivery === "inpost" ? `Wydruk w pudełku prezentowym · Paczkomat ${inpost.locker.toUpperCase()}${inpost.point ? ` (${addressOf(inpost.point)})` : ""} + e-mail` : `E-mail · ${form.email}`}</dd></div>}
                       {when && <div><dt>Termin</dt><dd>{when}</dd></div>}
                       <div className="is-gift"><dt>Bonus Black Friday</dt><dd>{gifts.join(" · ")}</dd></div>
                       <div className="is-who"><dt>Zamawia</dt><dd>{form.full_name} · {form.email} · {form.phone}</dd></div>
