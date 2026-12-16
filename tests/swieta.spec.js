@@ -44,6 +44,25 @@ test("landing: hidden (noindex), fleet without hats and no falling snow, looped 
   await expect(page.locator(".sw-cat").first()).toBeVisible();
 });
 
+test("product links: ?prezent=<key> opens its card at once, the card keeps the link, the configurator names the product; film at the bottom", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/swieta-2026?prezent=heels");
+  await expect(page.locator(".sw-gc h3")).toHaveText("HEELS ON THE TRACK");
+  await page.locator(".sw-gc__x").click();
+  await expect(page.locator(".sw-gc")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/swieta-2026$/);
+  await page.locator(".sw-gift").first().click();
+  await expect(page).toHaveURL(/\?prezent=szkolenie$/);
+  await page.locator(".sw-gc .sw-btn--gold").click();
+  await expect(page).toHaveURL(/\/swieta-2026\/voucher\?prezent=szkolenie$/);
+  await expect(page.locator(".sw-cfg__prod b")).toHaveText("SZKOLENIE JAZDY SPORTOWEJ");
+  await page.locator(".sw-cfg__prod button").click();                     // "zmień" → back to the product list
+  await expect(page.locator(".sw-cat").first()).toBeVisible();
+  await expect(page.locator(".sw-cfg__prod")).toHaveCount(0);
+  await page.goto("/swieta-2026");
+  await expect(page.locator("main > section:last-child .sw-video video")).toHaveCount(1);
+});
+
 test("training voucher: name on the live preview, InPost +50, test mode packs the envelope and ends on 'all in your inbox'", async ({ page }) => {
   const sent = await mockApi(page);
   await mockInpost(page);

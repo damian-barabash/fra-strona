@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useStore } from "../lib/store";
 import Nav from "../sections/Nav";
@@ -11,7 +11,7 @@ import { GiftVoucher, Flake, GiftIcon } from "../components/GiftVoucher";
 import { useRevealOnScroll } from "../lib/hooks";
 import { vsrc } from "../lib/video";
 import { useSeo } from "../lib/seo";
-import { useGiftCats } from "../lib/giftCats";
+import { useGiftCats, giftKey, findGift } from "../lib/giftCats";
 import { swOn } from "../lib/swieta";
 import { fmtZl } from "../lib/flota";
 import { fmtEur } from "../lib/ice";
@@ -82,7 +82,6 @@ export default function Swieta() {
           </div>
 
           <div className="container">
-            <VideoCard />
             <GiftGrid en={lang === "en"} />
           </div>
         </section>
@@ -127,6 +126,14 @@ export default function Swieta() {
             </div>
           </div>
         </section>
+
+        {/* the campaign film closes the page (moved from under the hero 16.12) */}
+        <section className="sw-hero sw-film">
+          <div className="sw-velvet" />
+          <div className="container">
+            <VideoCard />
+          </div>
+        </section>
       </main>
       <Footer />
       <CmsBar />
@@ -162,7 +169,14 @@ function Countdown({ en }) {
    with that product already picked (/swieta-2026/voucher?prezent=<id>) */
 function GiftGrid({ en }) {
   const cats = useGiftCats();
-  const [open, setOpen] = useState(null);
+  const [sp, setSp] = useSearchParams();
+  // the open card lives in the URL: /swieta-2026?prezent=heels opens it straight away (links for ads / messages)
+  const open = findGift(cats, sp.get("prezent"));
+  const setOpen = (c) => setSp((prev) => {
+    const n = new URLSearchParams(prev);
+    if (c) n.set("prezent", giftKey(c)); else n.delete("prezent");
+    return n;
+  }, { replace: true });
   useRevealOnScroll([cats.length]);
   if (!cats.length) return null;
   const money = (n, c) => (c === "EUR" ? fmtEur(n, "EUR") : fmtZl(n));
@@ -201,7 +215,7 @@ function GiftCard({ c, en, money, unit, onClose }) {
   const opts = c.kind === "heels" ? c.packages.map((p) => [p.name, `${money(p.price, "PLN")} ${unit(c)} · ${en ? "per person" : "za osobę"}`])
     : c.kind === "product" ? (c.variants || []).map((v) => [v.name, `${money(v.price, c.cur)} ${unit(c)}`])
     : c.kind === "trip" ? (c.packages || []).map((p) => [p.name_pl, `${money(p.price, p.currency || c.cur)} ${unit(c)}`]) : [];
-  const pick = () => nav(`/swieta-2026/voucher?prezent=${encodeURIComponent(c.id)}`);
+  const pick = () => nav(`/swieta-2026/voucher?prezent=${encodeURIComponent(giftKey(c))}`);
   // portal: the hero section is its own stacking context, the card has to sit above the fixed menu
   return createPortal(
     <div className="sw sw-gc" role="dialog" aria-modal="true" aria-label={c.title}>

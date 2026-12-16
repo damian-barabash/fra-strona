@@ -17,7 +17,7 @@ import { gross, fmtMoney, round2, netOfGross } from "../lib/vat";
 import { useDiscount, valueLabel } from "../lib/discount";
 import { viewContent, addToCart, initiateCheckout } from "../lib/pixel";
 import { useSeo } from "../lib/seo";
-import { useGiftCats } from "../lib/giftCats";
+import { useGiftCats, findGift } from "../lib/giftCats";
 import { swOn } from "../lib/swieta";
 import "../sections/flota.css";
 import "../sections/laponia.css";
@@ -123,7 +123,7 @@ export default function SwietaVoucher() {
   useEffect(() => {
     if (presetDone.current || !cats.length) return;
     presetDone.current = true;
-    const c = cats.find((x) => x.id === sp.get("prezent"));
+    const c = findGift(cats, sp.get("prezent"));
     if (c) { pickCat(c); setStepIdx(1); }
   }, [cats]); // eslint-disable-line
   const datable = cat?.kind === "track" || cat?.kind === "ice" || cat?.kind === "heels";
@@ -277,6 +277,13 @@ export default function SwietaVoucher() {
             <div className="sw-cfg__main">
               <div className="sw-cfg__card" key={step}>
                 <span className="sw-cfg__steptag">{(en ? "STEP" : "KROK")} {stepIdx + 1} / {STEPS.length}</span>
+                {step !== "prezent" && cat && (
+                  <div className="sw-cfg__prod" style={{ ["--cc"]: cat.color }}>
+                    <span>{en ? "YOUR GIFT" : "TWÓJ PREZENT"}</span>
+                    <b>{cat.title}</b>
+                    <button type="button" onClick={() => { setErr(""); setStepIdx(0); }}>{en ? "change" : "zmień"}</button>
+                  </div>
+                )}
                 <h2 className="sw-cfg__t">{STEP_TITLE[step]}</h2>
 
                 {step === "prezent" && (

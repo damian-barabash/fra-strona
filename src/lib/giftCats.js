@@ -19,6 +19,15 @@ export const HEELS_SLUG = "heels-on-the-track";
 /* trips: a landscape picture for the tile instead of the portrait hero (Monaco: the Grand Prix, cropped below its logo) */
 const TRIP_PHOTO = { monaco: "/assets/swieta/monaco-card.webp" };
 
+/* short, readable key for links: /swieta-2026?prezent=<key> opens the product card,
+   /swieta-2026/voucher?prezent=<key> the configurator with it picked (old ids like "p:race-taxi" still work) */
+const KEY = { track: "szkolenie", heels: "heels", ice: "laponia" };
+export const giftKey = (c) => (c ? KEY[c.id] || c.slug || c.id : "");
+export const findGift = (cats, key) => {
+  const k = String(key || "").trim().toLowerCase();
+  return k ? cats.find((c) => c.id === k || giftKey(c) === k || c.slug === k) || null : null;
+};
+
 export function useGiftCats() {
   const { cars, raw, products, icePackages, iceWindows, tripPackages, lang, t } = useStore();
   const en = lang === "en";
