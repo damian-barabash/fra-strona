@@ -1,12 +1,13 @@
 // Gift Card (/gift-card) — a card for an AMOUNT, not for a product. After payment it becomes an "amount" code
 // in discount_codes with a balance: every order takes off what it used, the rest stays on the card
-// (see spend() in discounts.ts). This file: the limits and the printable card (PDF, 210 × 99 mm).
+// (see spend() in discounts.ts). The chosen amount is NET like every price on the site: the customer pays it + 23% VAT,
+// and the balance is kept GROSS (what was paid), so 1500 zł on the card covers exactly 1500 zł net. This file: the limits and the printable card (PDF, 210 × 99 mm).
 import { PDFDocument, rgb } from "npm:pdf-lib@1.17.1";
 import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 
 export const GIFT_CARD = "gift-card";                 // bookings.voucher_campaign
 export const CARD_BATCH = `voucher-${GIFT_CARD}`;     // discount_codes.batch
-export const CARD_MIN = 950, CARD_MAX = 100000;        // zł — the same limits as src/lib/giftcard.js
+export const CARD_MIN = 950, CARD_MAX = 100000;        // zł net — the same limits as src/lib/giftcard.js
 export const isCard = (o: any) => o?.voucher_campaign === GIFT_CARD;
 
 const SITE = (Deno.env.get("SITE_URL") ?? "https://fastlineracingacademy.pl").replace(/\/$/, "");

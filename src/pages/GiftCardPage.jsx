@@ -8,7 +8,7 @@ import { GiftCard } from "../components/GiftCard";
 import { LockerButton } from "../components/LockerPicker";
 import { addressOf } from "../lib/inpost";
 import { GC_PATH, CARD_MIN, CARD_MAX, SLIDER, posToZl, zlToPos, nudgeZl, cardZl } from "../lib/giftcard";
-import { gross, netOfGross } from "../lib/vat";
+import { gross, round2 } from "../lib/vat";
 import { viewContent, addToCart, initiateCheckout } from "../lib/pixel";
 import { useSeo, breadcrumbs } from "../lib/seo";
 
@@ -18,22 +18,22 @@ const TX = {
   pl: {
     h: "Gift Card", lead: "Karta podarunkowa na jazdę z Fastline Racing Academy. Ty wybierasz kwotę, obdarowana osoba wybiera auto, tor i termin.",
     facts: ["Ważna 12 miesięcy", "Niewykorzystana kwota zostaje na karcie", "Działa na szkolenia, Race Taxi, Laponię i wyprawy"],
-    for: "Dla kogo", forPh: "np. Patryka Masłowskiego", sum: "Kwota", min: `od ${cardZl(CARD_MIN)}`, deliv: "Jak dostarczyć",
+    for: "Dla kogo", forPh: "np. Patryka Masłowskiego", sum: "Kwota netto", min: `od ${cardZl(CARD_MIN)}`, deliv: "Jak dostarczyć",
     mail: "Na e-mail", mailD: "PDF od razu po płatności", post: "E-mail + wydruk", postD: "Paczkomat InPost", free: "gratis",
-    phone: "Telefon dla InPost", name: "Twoje imię i nazwisko", email: "Twój e-mail", pay: "Kup Gift Card", busy: "Przechodzę do płatności…", total: "Do zapłaty",
+    phone: "Telefon dla InPost", name: "Twoje imię i nazwisko", email: "Twój e-mail", pay: "Kup Gift Card", busy: "Przechodzę do płatności…", total: "Do zapłaty z VAT 23%",
     legal: "Płatność online przez Tpay.", rules: "Regulamin płatności",
-    e: { for: "Wpisz, dla kogo jest karta", sum: `Kwota od ${cardZl(CARD_MIN)} do ${cardZl(CARD_MAX)}`, locker: "Wybierz Paczkomat", phone: "Podaj numer telefonu", name: "Wpisz imię i nazwisko", email: "Sprawdź adres e-mail", net: "Nie udało się połączyć z płatnością. Spróbuj ponownie za chwilę." },
-    seoT: "Gift Card — karta podarunkowa na jazdę po torze", seoD: "Gift Card Fastline Racing Academy od 950 zł: wpisz imię i kwotę, a kartę dostaniesz na e-mail od razu po płatności. Ważna 12 miesięcy na szkolenia i wyprawy.",
+    e: { for: "Wpisz, dla kogo jest karta", sum: `Od ${cardZl(CARD_MIN)} do ${cardZl(CARD_MAX)} netto`, locker: "Wybierz Paczkomat", phone: "Podaj numer telefonu", name: "Wpisz imię i nazwisko", email: "Sprawdź adres e-mail", net: "Nie udało się połączyć z płatnością. Spróbuj ponownie za chwilę." },
+    seoT: "Gift Card — karta podarunkowa na jazdę po torze", seoD: "Gift Card Fastline Racing Academy od 950 zł netto: wpisz imię i kwotę, a kartę dostaniesz na e-mail od razu po płatności. Ważna 12 miesięcy na szkolenia i wyprawy.",
   },
   en: {
     h: "Gift Card", lead: "A gift card for driving with Fastline Racing Academy. You choose the amount, they choose the car, the track and the date.",
     facts: ["Valid for 12 months", "What is not used stays on the card", "Works for training, Race Taxi, Lapland and trips"],
-    for: "Who is it for", forPh: "e.g. John Smith", sum: "Amount", min: `from ${cardZl(CARD_MIN)}`, deliv: "Delivery",
+    for: "Who is it for", forPh: "e.g. John Smith", sum: "Net amount", min: `from ${cardZl(CARD_MIN)}`, deliv: "Delivery",
     mail: "By e-mail", mailD: "PDF right after payment", post: "E-mail + printed", postD: "InPost locker", free: "free",
-    phone: "Phone for InPost", name: "Your full name", email: "Your e-mail", pay: "Buy the Gift Card", busy: "Opening the payment…", total: "To pay",
+    phone: "Phone for InPost", name: "Your full name", email: "Your e-mail", pay: "Buy the Gift Card", busy: "Opening the payment…", total: "To pay incl. 23% VAT",
     legal: "Online payment by Tpay.", rules: "Payment terms",
-    e: { for: "Enter who the card is for", sum: `Amount from ${cardZl(CARD_MIN)} to ${cardZl(CARD_MAX)}`, locker: "Pick a locker", phone: "Enter a phone number", name: "Enter your full name", email: "Check the e-mail", net: "Could not reach the payment. Please try again in a moment." },
-    seoT: "Gift Card for a track drive", seoD: "Fastline Racing Academy Gift Card from 950 zł: enter a name and an amount, the card arrives by e-mail right after payment. Valid for 12 months.",
+    e: { for: "Enter who the card is for", sum: `${cardZl(CARD_MIN)} to ${cardZl(CARD_MAX)} net`, locker: "Pick a locker", phone: "Enter a phone number", name: "Enter your full name", email: "Check the e-mail", net: "Could not reach the payment. Please try again in a moment." },
+    seoT: "Gift Card for a track drive", seoD: "Fastline Racing Academy Gift Card from 950 zł net: enter a name and an amount, the card arrives by e-mail right after payment. Valid for 12 months.",
   },
 };
 const ORDER = ["for", "sum", "locker", "phone", "name", "email"];
@@ -76,7 +76,7 @@ export default function GiftCardPage() {
     name: f.name.trim().length < 2, email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()),
   };
   const show = (k) => tried && bad[k];
-  const total = amount + (post ? gross(fee) : 0);
+  const total = round2(gross(amount) + (post ? gross(fee) : 0));   // the amount is net, like every price on the site
 
   const submit = async (e) => {
     e.preventDefault();
@@ -85,9 +85,9 @@ export default function GiftCardPage() {
     const first = ORDER.find((k) => bad[k]);
     if (first) { form.current?.querySelector(`[data-f="${first}"]`)?.focus(); return; }
     setBusy(true);
-    addToCart({ name: "Gift Card", id: "gift-card", price: netOfGross(amount) }); initiateCheckout();
+    addToCart({ name: "Gift Card", id: "gift-card", price: amount }); initiateCheckout();
     const r = await createGiftCardBooking({
-      amount, voucher_for: f.for.trim(), full_name: f.name.trim(), email: f.email.trim(), delivery: post ? "inpost" : "email",
+      amount, to_pay: total, voucher_for: f.for.trim(), full_name: f.name.trim(), email: f.email.trim(), delivery: post ? "inpost" : "email",
       delivery_data: post ? { locker: locker.code, phone: f.phone.trim(), address: addressOf(locker) } : null,
     }).catch(() => null);
     const go = r?.ok && (r.payment_url || (r.paid && `/platnosc?order=${r.id}`));

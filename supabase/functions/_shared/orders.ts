@@ -41,8 +41,7 @@ function summaryRows(o: any) {
     if (o.date_from) rows.push(row("Daty", `${o.date_from}${o.date_to && o.date_to !== o.date_from ? ` – ${o.date_to}` : ""}`));
   }
   const rate = Number(o.vat_rate ?? 0), g = o.total_gross != null ? Number(o.total_gross) : Number(o.total);
-  // a Gift Card is paid 1:1 (no VAT here — it is settled on the order the card pays for)
-  rows.push(isCard(o) ? row("Kwota na karcie", zl2(Number(o.total))) : row("Wartość netto", zl(o.total, o.currency)));
+  rows.push(isCard(o) ? row("Kwota na karcie (netto)", zl2(Number(o.total))) : row("Wartość netto", zl(o.total, o.currency)));
   const fee = Number(o.delivery_fee) || 0;
   if (fee > 0) rows.push(row("Wysyłka InPost (netto)", zl2(fee)));
   if (rate > 0) rows.push(row(`VAT ${Math.round(rate * 100)}%`, zl2(round2(g - Number(o.total)), o.currency)));
@@ -52,9 +51,9 @@ function summaryRows(o: any) {
     rows.push(row("Wartość brutto", `${zl2(g, o.currency)}${o.currency === "EUR" ? ` (${zl2(round2(Number(o.amount_pln) + disc))} PLN)` : ""}`));
     rows.push(row("Kod rabatowy", `${esc(o.discount_code)} · <b style="color:#21b573">−${zl2(disc)}</b>`));
     rows.push(row("Do zapłaty", `<b>${zl2(o.amount_pln)}</b>${Number(o.amount_pln) ? "" : " — pokryte kodem rabatowym"}`, true));
-    if (Number(o.meta?.card_left) > 0) rows.push(row("Zostało na Gift Card", `<b>${zl2(o.meta.card_left)}</b> — ten sam kod działa dalej`));
+    if (Number(o.meta?.card_left) > 0) rows.push(row("Zostało na Gift Card", `<b>${zl2(round2(o.meta.card_left / (1 + VAT_RATE)))} netto</b> — ten sam kod działa dalej`));
   } else if (fee > 0) rows.push(row("Do zapłaty brutto", `<b>${zl2(o.amount_pln)}</b>${o.currency === "EUR" ? ` (w tym ${zl2(g, "EUR")} + wysyłka)` : ""}`, true));
-  else rows.push(row(isCard(o) ? "Do zapłaty" : "Do zapłaty brutto", `<b>${zl2(g, o.currency)}</b>${o.currency === "EUR" && o.amount_pln ? ` (${zl2(o.amount_pln)} PLN)` : ""}`, true));
+  else rows.push(row("Do zapłaty brutto", `<b>${zl2(g, o.currency)}</b>${o.currency === "EUR" && o.amount_pln ? ` (${zl2(o.amount_pln)} PLN)` : ""}`, true));
   if (o.tpay_title) rows.push(row("Transakcja Tpay", esc(o.tpay_title)));
   return table(rows.join(""));
 }
@@ -72,13 +71,13 @@ const isGiftTest = (o: any) => !!o?.meta?.gift_test;
  *  (the configurator presets the product, the order costs 0 zł). The panel marks it used for an offline visit. */
 async function issueGiftCode(o: any) {
   const t = { ...(o.voucher_target || {}) }; delete t.label;
-  const worth = isCard(o) ? { kind: "amount", value_type: "amount", value: Number(o.voucher_target.amount), target: null } : { kind: "product", value_type: "full", value: 0, target: t };
+  const worth = isCard(o) ? { kind: "amount", value_type: "amount", value: gross(o.voucher_target.amount), target: null } : { kind: "product", value_type: "full", value: 0, target: t };
   let code = o.voucher_code as string;
   for (let i = 0; i < 6; i++) {
     const { error } = await db.from("discount_codes").insert({
       code, ...worth, active: true,
       valid_from: null, valid_to: o.voucher_valid_to, batch: o.is_test ? "voucher-test" : `voucher-${o.voucher_campaign}`,
-      note: `${o.is_test ? "[TEST] " : ""}${isCard(o) ? `Gift Card ${cardAmount(o.voucher_target.amount)}` : "Voucher"} #${o.number} dla ${o.voucher_for || "—"}`.slice(0, 300), created_by: "voucher",
+      note: `${o.is_test ? "[TEST] " : ""}${isCard(o) ? `Gift Card ${cardAmount(o.voucher_target.amount)} netto` : "Voucher"} #${o.number} dla ${o.voucher_for || "—"}`.slice(0, 300), created_by: "voucher",
     });
     if (!error) return code;
     if (error.code !== "23505") throw new Error(error.message);
@@ -221,11 +220,11 @@ async function sendCardMails(o: any) {
   const X = en ? {
     hi: "Hi", lead: `the Gift Card for <b>${esc(o.voucher_for)}</b> is ready${att.length ? " — you will find it attached as a PDF, ready to print or forward" : ""}.`, for: "FOR", no: "CARD NO.", till: "valid until", how: "How to use it?",
     online: "<b>Online</b> — pick a training or another product on our site and enter the card number in the “discount code” field.", phone: "<b>With us</b> — call or write, give the number and we will book the date.",
-    rest: "Anything you do not use stays on the card — the same number works until the balance runs out.", btn: "Choose a drive", ship: "We will send the printed card to InPost locker", q: "Questions?", subj: "Your Gift Card", title: "Your Gift Card is ready",
+    rest: "Anything you do not use stays on the card — the same number works until the balance runs out. The amount is net, like the prices on our site; VAT is already paid.", btn: "Choose a drive", ship: "We will send the printed card to InPost locker", q: "Questions?", subj: "Your Gift Card", title: "Your Gift Card is ready",
   } : {
     hi: "Cześć", lead: `Gift Card dla <b>${esc(o.voucher_for)}</b> jest gotowa${att.length ? " — znajdziesz ją w załączniku (PDF), gotową do wydruku albo przesłania dalej" : ""}.`, for: "DLA", no: "NR KARTY", till: "ważna do", how: "Jak z niej skorzystać?",
     online: "<b>Online</b> — wybierz szkolenie albo inny produkt na naszej stronie i wpisz numer karty w polu „Kod rabatowy”.", phone: "<b>U nas</b> — zadzwoń lub napisz, podaj numer, a my zarezerwujemy termin.",
-    rest: "Niewykorzystana kwota zostaje na karcie — ten sam numer działa, aż środki się skończą.", btn: "Wybierz jazdę", ship: "Wydrukowaną kartę wyślemy do Paczkomatu InPost", q: "Pytania?", subj: "Twoja Gift Card", title: "Gift Card gotowa!",
+    rest: "Niewykorzystana kwota zostaje na karcie — ten sam numer działa, aż środki się skończą. Kwota na karcie jest netto, tak jak ceny na naszej stronie, a VAT jest już opłacony.", btn: "Wybierz jazdę", ship: "Wydrukowaną kartę wyślemy do Paczkomatu InPost", q: "Pytania?", subj: "Twoja Gift Card", title: "Gift Card gotowa!",
   };
   const contact = `${X.q} Łukasz: <a href="tel:+48603102665" style="color:#e30613">+48 603 102 665</a> · <a href="mailto:racingacademy@fastline.pl" style="color:#e30613">racingacademy@fastline.pl</a>`;
   const body = `${o.is_test ? `<p>${chip("TEST")}</p>` : ""}<p>${X.hi} ${esc((o.full_name || "").split(" ")[0])}!</p><p>${X.lead}</p>

@@ -111,7 +111,7 @@ export async function spend(o: { id: string; number?: number; discount_id?: stri
  *  The `value` filter makes it safe against a second deduction running at the same moment. */
 export async function takeOff(id: string, value: number, off: number, prevNote: string | null, mark: string): Promise<{ ok: boolean; left?: number }> {
   const left = round2(Math.max(0, value - off));
-  const used_note = [prevNote, `${mark}−${round2(Math.min(off, value))} zł`].filter(Boolean).join(" · ");
+  const used_note = [prevNote, `${mark}−${round2(Math.min(off, value))} zł brutto`].filter(Boolean).join(" · ");
   const patch = left >= FREE_BELOW
     ? { value: left, used_note, used_at: null, used_booking: null, used_email: null, reserved_booking: null, reserved_email: null, reserved_until: null }
     : { used_note, used_at: new Date().toISOString(), reserved_booking: null, reserved_email: null, reserved_until: null };

@@ -96,7 +96,7 @@ Kontakt: +48 603 102 665 (Łukasz Kaźmierczak, szef instruktorów — szkolenia
 - Tory: Tor Łódź (Kiełmina 78), Tor Poznań (Wyścigowa 3, Przeźmierowo), Tor Modlin. Ceny w Poznaniu są wyższe niż w Łodzi.
 - Wszystkie ceny na stronie są cenami netto (bez VAT).
 - Voucher prezentowy (${SITE}/voucher): auto + pakiet + dedykacja, kod vouchera przychodzi e-mailem po opłaceniu.
-- Gift Card (${SITE}/gift-card): karta podarunkowa na wybraną kwotę (od 950 zł), PDF z imieniem przychodzi e-mailem po opłaceniu; ważna 12 miesięcy, niewykorzystana kwota zostaje na karcie.
+- Gift Card (${SITE}/gift-card): karta podarunkowa na wybraną kwotę (od 950 zł netto, przy płatności doliczany jest VAT 23%), PDF z imieniem przychodzi e-mailem po opłaceniu; ważna 12 miesięcy, niewykorzystana kwota zostaje na karcie.
 - Eventy firmowe (${SITE}/dla-firm): integracje, dni B2B i szkolenia dla firm na torach w Polsce i Europie, wycena indywidualna.
 
 ## Oferta (programy)

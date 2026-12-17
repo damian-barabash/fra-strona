@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../lib/store";
 import { normCode } from "../lib/discount";
-import { GIFT_CARD } from "../lib/giftcard";
+import { GIFT_CARD, cardNet } from "../lib/giftcard";
+import { gross } from "../lib/vat";
 
 /* ============ VOUCHERY ŚWIĄTECZNE (/swieta-2026) ============
    Every holiday voucher with its code state (from discount_codes — the code IS the redemption),
@@ -69,14 +70,15 @@ export default function GiftsTab({ OrderDrawer, card = false }) {
     reload();
   };
   const ship = (b) => { const no = prompt(`Voucher #${b.number} dla ${b.voucher_for} — numer przesyłki InPost (opcjonalnie):`, ""); if (no === null) return; act("gifts.ship", b, { shipping_no: no }); };
-  const left = (b) => Number(b.code_state?.value) || 0;
+  // the balance is kept gross, the team counts in net prices
+  const left = (b) => cardNet(b.code_state?.value);
   const use = (b) => {
     if (card) {
-      const v = prompt(`Gift Card ${b.voucher_code} (${b.voucher_for}) — na karcie jest ${money2(left(b))}.\nJaką kwotę wykorzystano na miejscu?`, String(left(b)));
+      const v = prompt(`Gift Card ${b.voucher_code} (${b.voucher_for}) — na karcie jest ${money2(left(b))} netto.\nJaką kwotę NETTO wykorzystano na miejscu?`, String(left(b)));
       if (v === null) return;
       const amount = Number(v.replace(/\s|zł/gi, "").replace(",", "."));
-      if (!(amount > 0) || amount > left(b)) { alert(`Podaj kwotę od 0,01 do ${money2(left(b))}.`); return; }
-      act("gifts.use", b, { amount, note: "Na miejscu" }); return;
+      if (!(amount > 0) || amount > left(b)) { alert(`Podaj kwotę od 0,01 do ${money2(left(b))} netto.`); return; }
+      act("gifts.use", b, { amount: amount === left(b) ? Number(b.code_state.value) : Math.min(gross(amount), Number(b.code_state.value)), note: "Na miejscu" }); return;
     }
     const note = prompt(`Wykorzystanie vouchera ${b.voucher_code} (${b.voucher_for}) na miejscu.\nGdzie / kiedy / uwagi:`, "Na torze"); if (note === null) return; act("gifts.use", b, { note });
   };
@@ -104,7 +106,7 @@ export default function GiftsTab({ OrderDrawer, card = false }) {
     <div className="adm-gifts">
       <div className="adm-head">
         <div><h2>{card ? "Gift Card" : "Vouchery świąteczne"} <span className="adm-count">{counts.all}</span></h2>
-          {card ? <p className="adm-sub">Karty na kwotę ze strony <a href="/gift-card" target="_blank" rel="noreferrer">/gift-card</a>. Numer karty działa jak kod rabatowy w każdym konfiguratorze, a niewykorzystana kwota zostaje na karcie. Wizytę u nas odliczasz tutaj.</p> : <p className="adm-sub">Vouchery ze strony <a href="/swieta-2026" target="_blank" rel="noreferrer">/swieta-2026</a> (tylko z linku). Kod vouchera działa jak jednorazowy kod „na cały produkt” — klient wpisuje go w konfiguratorze. Wykorzystanie na miejscu zaznaczasz tutaj.</p>}</div>
+          {card ? <p className="adm-sub">Karty na kwotę ze strony <a href="/gift-card" target="_blank" rel="noreferrer">/gift-card</a>. Numer karty działa jak kod rabatowy w każdym konfiguratorze, a niewykorzystana kwota zostaje na karcie. Kwoty na kartach są netto, VAT klient płaci przy zakupie. Wizytę u nas odliczasz tutaj.</p> : <p className="adm-sub">Vouchery ze strony <a href="/swieta-2026" target="_blank" rel="noreferrer">/swieta-2026</a> (tylko z linku). Kod vouchera działa jak jednorazowy kod „na cały produkt” — klient wpisuje go w konfiguratorze. Wykorzystanie na miejscu zaznaczasz tutaj.</p>}</div>
         <button className="adm-btn" onClick={reload}>Odśwież</button>
       </div>
 
@@ -142,7 +144,7 @@ export default function GiftsTab({ OrderDrawer, card = false }) {
             <b>{STATE[stateOf(hit)][0].toUpperCase()}{hit.is_test ? " · TEST" : ""}</b>
             <span>#{hit.number} · dla <b>{hit.voucher_for}</b> · {hit.term_label}</span>
             <small>ważny do {day(hit.code_state?.valid_to || hit.voucher_valid_to)}{hit.code_state?.used_at ? ` · wykorzystany ${when(hit.code_state.used_at)}${hit.code_state.used_order ? ` (zamówienie #${hit.code_state.used_order.number})` : hit.code_state.used_note ? ` (${hit.code_state.used_note})` : ""}` : ""}</small>
-            {stateOf(hit) === "active" && <button className="adm-mini adm-mini--dark" onClick={() => use(hit)}>{card ? `Odlicz kwotę (jest ${money2(left(hit))})` : "Oznacz jako wykorzystany"}</button>}
+            {stateOf(hit) === "active" && <button className="adm-mini adm-mini--dark" onClick={() => use(hit)}>{card ? `Odlicz kwotę (jest ${money2(left(hit))} netto)` : "Oznacz jako wykorzystany"}</button>}
           </div>
         ) : <div className="adm-gift-hit is-none"><b>NIE ZNALEZIONO</b><span>{card ? "Takiego numeru nie ma wśród Gift Card." : "Takiego kodu nie ma wśród voucherów świątecznych."}</span></div>)}
       </div>
@@ -171,7 +173,7 @@ export default function GiftsTab({ OrderDrawer, card = false }) {
                   ? <><b>InPost {b.delivery_data?.locker}</b>{b.delivery_data?.address && <small>{b.delivery_data.address}</small>}<small>{b.shipped_at ? `wysłane ${when(b.shipped_at)}${b.shipping_no ? ` · ${b.shipping_no}` : ""}` : <i className="adm-badge adm-badge--warn">DO WYSŁANIA</i>}</small><small>{b.delivery_data?.name} · {b.delivery_data?.phone}</small></>
                   : <b>E-mail</b>}</span>
                 <span><i className={`adm-badge adm-badge--${STATE[s][1]}`}>{STATE[s][0]}</i>
-                  {card && s === "active" && <small>zostało {money2(left(b))}</small>}
+                  {card && s === "active" && <small>zostało {money2(left(b))} netto</small>}
                   {card && b.code_state?.used_note && <small>{b.code_state.used_note}</small>}
                   {s === "used" && !card && <small className="adm-gift-used">{b.code_state?.used_order ? `online · #${b.code_state.used_order.number}` : b.code_state?.used_note || ""}</small>}</span>
                 <span className="adm-gift-acts">

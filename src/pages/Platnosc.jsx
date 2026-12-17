@@ -65,7 +65,7 @@ export default function Platnosc() {
   const copy = () => { navigator.clipboard?.writeText(order?.voucher_code || ""); setCopied(true); setTimeout(() => setCopied(false), 1800); };
   // with a discount code the receipt shows what was actually charged (PLN), the code is a line of its own
   const card = isCard(order);
-  const money = !order ? "" : card ? fmtMoney(order.amount_pln) : Number(order.discount_pln) > 0 ? `${fmtMoney(order.amount_pln)} brutto`
+  const money = !order ? "" : card || Number(order.discount_pln) > 0 ? `${fmtMoney(order.amount_pln)} brutto`
     : `${fmtMoney(order.total_gross != null ? order.total_gross : gross(order.total), order.currency)} brutto`;
 
   return (

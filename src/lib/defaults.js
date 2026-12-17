@@ -686,7 +686,7 @@ export const DEFAULTS = {
   "disc.remove": { pl: "Usuń kod", en: "Remove the code", kind: "text" },
   "disc.full": { pl: "cały produkt", en: "whole product", kind: "text" },
   "disc.applied": { pl: "Rabat zastosowany", en: "Discount applied", kind: "text" },
-  "disc.cardLeft": { pl: "Gift Card pokrywa całość. Na karcie zostanie {v}.", en: "The Gift Card covers it all. {v} stays on the card.", kind: "text" },
+  "disc.cardLeft": { pl: "Gift Card pokrywa całość. Na karcie zostanie {v} netto.", en: "The Gift Card covers it all. {v} net stays on the card.", kind: "text" },
   "disc.free": { pl: "Kod pokrywa całą kwotę — nic nie dopłacasz.", en: "The code covers the whole amount — nothing to pay.", kind: "text" },
   "disc.pick": { pl: "Kod przyjęty! Rabat {v} odejmiemy od ceny — najpierw wybierz {what}.", en: "Code accepted! We will take {v} off the price — first choose {what}.", kind: "text" },
   "disc.needTrack": { pl: "auto, termin i pakiet", en: "the car, the date and the package", kind: "text" },

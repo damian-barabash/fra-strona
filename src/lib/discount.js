@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { adminCall } from "./api";
 import { gross, round2 } from "./vat";
+import { cardNet, cardZl } from "./giftcard";
 
 const KEY = "fra_kod";
 const FREE_BELOW = 1;
@@ -60,6 +61,7 @@ export function previewOf(code, ctx, eurPln = 4.35) {
 /** "−100 zł" / "−20%" / "cały produkt" — what the code is worth, in words */
 export function valueLabel(code, t) {
   if (!code) return "";
+  if (code.gift_card) return `${cardZl(cardNet(code.value))} ${t ? t("d2r.net") : "netto"}`;   // the card's own amount, net
   if (code.value_type === "percent") return `−${Number(code.value).toLocaleString("pl-PL")}%`;
   if (code.kind === "amount" || code.value_type === "amount") return `−${Number(code.value).toLocaleString("pl-PL")} zł`;
   return t ? t("disc.full") : "100%";

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useStore } from "../lib/store";
 import { valueLabel } from "../lib/discount";
 import { fmtMoney } from "../lib/vat";
+import { cardNet } from "../lib/giftcard";
 import "../sections/discount.css";
 
 /* Kod rabatowy in a configurator.
@@ -43,7 +44,7 @@ export function DiscountField({ d, variant = "strip", need = "", preview, tone =
       </p>);
     else if (!pv.ready) msg = <p className="dsc-msg">{t("disc.pick").replace("{v}", valueLabel(code, t)).replace("{what}", need)}</p>;
     // a Gift Card keeps what this order does not use
-    else if (code.gift_card && Number(code.value) - pv.off >= 1) msg = <p className="dsc-msg dsc-msg--ok">{t("disc.cardLeft").replace("{v}", fmtMoney(Number(code.value) - pv.off))}</p>;
+    else if (code.gift_card && Number(code.value) - pv.off >= 1) msg = <p className="dsc-msg dsc-msg--ok">{t("disc.cardLeft").replace("{v}", fmtMoney(cardNet(Number(code.value) - pv.off)))}</p>;
     else if (variant === "strip" || pv.free) msg = <p className="dsc-msg dsc-msg--ok">{pv.free ? t("disc.free") : `${t("disc.applied")}: −${fmtMoney(pv.off)}`}</p>;
   }
 

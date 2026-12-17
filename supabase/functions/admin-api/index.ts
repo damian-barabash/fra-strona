@@ -250,10 +250,7 @@ async function startPayment(rowIn: Record<string, unknown>, p: any, opts: { test
   // list prices are net — the gateway charges gross (23% VAT), converted to PLN for EUR trips
   // except Lapland: its package prices are entered gross (VAT included) — keep the gross, derive the net
   row.vat_rate = VAT_RATE;
-  if (row.voucher_campaign === GIFT_CARD) {
-    // money put on a card: charged 1:1, VAT belongs to the order the card later pays for
-    row.vat_rate = 0; row.total_gross = round2(Number(row.total));
-  } else if (row.product_slug === "ice-driving-laponia") {
+  if (row.product_slug === "ice-driving-laponia") {
     row.total_gross = round2(Number(row.total));
     row.total = round2(Number(row.total) / (1 + VAT_RATE));
   } else row.total_gross = gross(Number(row.total));
@@ -626,11 +623,11 @@ async function createGiftBooking(p: any, req: Request) {
 }
 
 /* ---------------- GIFT CARD (/gift-card) ----------------
-   A card for an amount (950–100 000 zł). Always a real Tpay payment — the holiday page's test mode does not apply:
+   A card for a NET amount (950–100 000 zł), charged with 23% VAT on top. Always a real Tpay payment — the holiday page's test mode does not apply:
    a free card would be free money. Paid → fulfillOrder issues an "amount" code with a balance and e-mails the PDF. */
 async function createGiftCardBooking(p: any) {
   const amount = Number(p.amount);
-  if (!Number.isInteger(amount) || amount < CARD_MIN || amount > CARD_MAX) return json({ ok: false, error: `Kwota karty: od ${CARD_MIN} do ${CARD_MAX} zł.` }, 400);
+  if (!Number.isInteger(amount) || amount < CARD_MIN || amount > CARD_MAX) return json({ ok: false, error: `Kwota karty: od ${CARD_MIN} do ${CARD_MAX} zł netto.` }, 400);
   const forName = str(p.voucher_for, 40).replace(/\s+/g, " ");
   if (forName.length < 2) return json({ ok: false, error: "Wpisz, dla kogo jest karta." }, 400);
   const full_name = str(p.full_name, 120), email = str(p.email, 160);
@@ -645,6 +642,8 @@ async function createGiftCardBooking(p: any) {
     delivery = "inpost"; fee = await giftFee();
     deliveryData = { locker, phone, name: full_name, address: str(p.delivery_data?.address, 160) };
   }
+  // never charge more than the page showed (an old tab from before VAT was added, a changed delivery fee)
+  if (round2(Number(p.to_pay)) !== round2(gross(amount) + gross(fee))) return json({ ok: false, error: "Kwota do zapłaty się zmieniła. Odśwież stronę i spróbuj ponownie." }, 409);
   const label = `Gift Card ${cardAmount(amount).replace("ZŁ", "zł")}`;
   return startPayment({
     kind: "voucher", voucher_campaign: GIFT_CARD, voucher_target: { kind: "amount", amount, label },
@@ -782,7 +781,7 @@ async function giftsAdmin(action: string, p: any, me: Admin): Promise<Response> 
       if (isCard(o)) {
         // a Gift Card is used up zł by zł; an order being paid with it right now goes first
         const off = round2(Number(p.amount)), has = Number(c.value) || 0;
-        if (!(off > 0) || off > has) return json({ ok: false, error: `Na karcie jest ${has} zł — podaj kwotę od 0,01 do ${has}.` }, 400);
+        if (!(off > 0) || off > has) return json({ ok: false, error: `Na karcie jest ${has} zł brutto — podaj kwotę od 0,01 do ${has}.` }, 400);
         if (c.reserved_until && new Date(c.reserved_until) > new Date()) return json({ ok: false, error: "Karta jest właśnie używana w płatności online — spróbuj za godzinę." }, 409);
         const r = await takeOff(c.id, has, off, c.used_note, `${note}: `);
         return r.ok ? json({ ok: true, left: r.left }) : json({ ok: false, error: "Stan karty zmienił się w międzyczasie — odśwież i spróbuj ponownie." }, 409);
