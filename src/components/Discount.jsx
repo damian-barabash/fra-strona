@@ -42,6 +42,8 @@ export function DiscountField({ d, variant = "strip", need = "", preview, tone =
         {code.url && <button type="button" className="dsc-go" onClick={() => nav(code.url)}>{t("disc.go")} ›</button>}
       </p>);
     else if (!pv.ready) msg = <p className="dsc-msg">{t("disc.pick").replace("{v}", valueLabel(code, t)).replace("{what}", need)}</p>;
+    // a Gift Card keeps what this order does not use
+    else if (code.gift_card && Number(code.value) - pv.off >= 1) msg = <p className="dsc-msg dsc-msg--ok">{t("disc.cardLeft").replace("{v}", fmtMoney(Number(code.value) - pv.off))}</p>;
     else if (variant === "strip" || pv.free) msg = <p className="dsc-msg dsc-msg--ok">{pv.free ? t("disc.free") : `${t("disc.applied")}: −${fmtMoney(pv.off)}`}</p>;
   }
 

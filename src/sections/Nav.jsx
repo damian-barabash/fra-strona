@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useStore } from "../lib/store";
 import { giftHref } from "../lib/swieta";
 import { EText } from "../components/Editable";
-import { MENU_A, MENU_CTA, MENU_CTA2, MENU_HREF, hrefKey, ABOUT_ITEMS, ORDER_KEY, menuOrder } from "../lib/menu";
+import { MENU_A, MENU_CTA, MENU_CTA2, MENU_CTA3, MENU_HREF, hrefKey, ABOUT_ITEMS, ORDER_KEY, menuOrder } from "../lib/menu";
 
 import Social from "../components/Social";
 
@@ -35,6 +35,8 @@ export default function Nav() {
       return <Link to={href} onClick={(e) => { if (editing) { e.preventDefault(); return; } window.scrollTo({ top: 0 }); }}><EText id={id} /></Link>;
     return <a href={href} onClick={navGuard}><EText id={id} /></a>;
   };
+
+  const cardHref = hrefOf(MENU_CTA3).startsWith("/") ? hrefOf(MENU_CTA3) : "/gift-card";
 
   return (
     <>
@@ -74,6 +76,10 @@ export default function Nav() {
                 onClick={(e) => { if (editing) { e.preventDefault(); return; } window.scrollTo({ top: 0 }); }}>
                 <svg className="nav__gift" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9" /><path d="M2 7h20v5H2z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" /></svg><EText id={MENU_CTA2} /> <i>›</i>
               </Link>
+              <Link to={cardHref} className="nav__cta nav__cta--card"
+                onClick={(e) => { if (editing) { e.preventDefault(); return; } window.scrollTo({ top: 0 }); }}>
+                <CardIcon /><EText id={MENU_CTA3} /> <i>›</i>
+              </Link>
             </span>
             <button className="nav__burger" aria-label="menu" onClick={() => setOpen(true)}><span /></button>
           </div>
@@ -84,7 +90,11 @@ export default function Nav() {
         style={{ backgroundImage: "linear-gradient(rgba(13,13,13,.82),rgba(13,13,13,.92)), url(/assets/ui/menu_back.webp)" }}
         onClick={() => setOpen(false)}>
         <button className="mobile-menu__close" aria-label="close">×</button>
-        {[MENU_CTA, MENU_CTA2, ...MENU_A, ...order].map((id) =>
+        {[MENU_CTA, MENU_CTA2, MENU_CTA3, ...MENU_A, ...order].map((id) =>
+          id === MENU_CTA3 ? (
+            <Link key={id} to={cardHref} className="mobile-menu__cta mobile-menu__cta--card"
+              onClick={(e) => { if (editing) { e.preventDefault(); return; } setOpen(false); window.scrollTo({ top: 0 }); }}><CardIcon size={18} /><EText id={id} /> ›</Link>
+          ) :
           id === MENU_CTA || id === MENU_CTA2 ? (
             <Link key={id} to={id === MENU_CTA2 ? giftHref(raw, hrefOf(id).startsWith("/") ? hrefOf(id) : "/voucher") : hrefOf(id).startsWith("/") ? hrefOf(id) : "/rezerwacja"} className={`mobile-menu__cta ${id === MENU_CTA2 ? "mobile-menu__cta--dark" : ""}`}
               onClick={(e) => { if (editing) { e.preventDefault(); return; } setOpen(false); window.scrollTo({ top: 0 }); }}>{id === MENU_CTA2 && <svg className="nav__gift" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9" /><path d="M2 7h20v5H2z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" /></svg>}<EText id={id} /> ›</Link>
@@ -112,6 +122,8 @@ export default function Nav() {
     </>
   );
 }
+
+const CardIcon = ({ size = 15 }) => (<svg className="nav__card" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d="M2 5h20v14H2z" /><path d="M2 10h20" /><path d="M6 15h5" strokeLinecap="round" /></svg>);
 
 /* "O NAS" hover/focus dropdown with the 3 sub-pages */
 function AboutDropdown({ editing }) {

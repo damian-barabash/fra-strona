@@ -2,6 +2,7 @@
 // and that reserves / spends it. Used by admin-api (public check + checkout + panel) and by
 // fulfillOrder (a paid order spends its code). Mirror of the browser maths: src/lib/discount.js.
 import { db } from "./mail.ts";
+import { CARD_BATCH } from "./giftcard.ts";
 
 export const RESERVE_MIN = 60;          // a pending order holds its code this long (the gateway session)
 export const FREE_BELOW = 1;            // less than 1 zł left to pay = the code covers the order
@@ -95,10 +96,29 @@ export async function release(bookingId: string) {
   await db.from("discount_codes").update({ reserved_booking: null, reserved_email: null, reserved_until: null })
     .eq("reserved_booking", bookingId).is("used_at", null);
 }
-export async function spend(o: { id: string; discount_id?: string | null; email?: string | null }) {
-  if (!o.discount_id) return true;
+export async function spend(o: { id: string; number?: number; discount_id?: string | null; discount_pln?: number | null; email?: string | null }): Promise<{ ok: boolean; left?: number }> {
+  if (!o.discount_id) return { ok: true };
+  const { data: c } = await db.from("discount_codes").select("value, batch, used_note").eq("id", o.discount_id).maybeSingle();
+  const card = c?.batch === CARD_BATCH, mark = `#${o.number}: `;
+  if (card && String(c!.used_note || "").includes(mark)) return { ok: true };   // this order has already been taken off the card
   const { data, error } = await db.rpc("discount_use", { p_id: o.discount_id, p_booking: o.id, p_email: o.email || "" });
-  return !error && data === true;
+  if (error || data !== true) return { ok: false };
+  if (!card) return { ok: true };
+  return await takeOff(o.discount_id, Number(c!.value) || 0, Number(o.discount_pln) || 0, c!.used_note, mark);
+}
+
+/** A Gift Card is money: what an order did not use stays on it. The code is spent only when nothing is left.
+ *  The `value` filter makes it safe against a second deduction running at the same moment. */
+export async function takeOff(id: string, value: number, off: number, prevNote: string | null, mark: string): Promise<{ ok: boolean; left?: number }> {
+  const left = round2(Math.max(0, value - off));
+  const used_note = [prevNote, `${mark}−${round2(Math.min(off, value))} zł`].filter(Boolean).join(" · ");
+  const patch = left >= FREE_BELOW
+    ? { value: left, used_note, used_at: null, used_booking: null, used_email: null, reserved_booking: null, reserved_email: null, reserved_until: null }
+    : { used_note, used_at: new Date().toISOString(), reserved_booking: null, reserved_email: null, reserved_until: null };
+  const { data, error } = await db.from("discount_codes").update(patch).eq("id", id).eq("value", value).select("id");
+  if (error || !data?.length) { console.error("gift card balance", id, error?.message || "value changed"); return { ok: false }; }
+  // more was taken than the card still had (its reservation ran out and another order got there first)
+  return { ok: off - value < FREE_BELOW, left: left >= FREE_BELOW ? left : 0 };
 }
 
 /* "Alpine A110S — 999 zł netto · …" → variant names, the same parsing as the checkout and the browser */

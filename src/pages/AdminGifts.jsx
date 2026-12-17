@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../lib/store";
 import { normCode } from "../lib/discount";
+import { GIFT_CARD } from "../lib/giftcard";
 
 /* ============ VOUCHERY ŚWIĄTECZNE (/swieta-2026) ============
    Every holiday voucher with its code state (from discount_codes — the code IS the redemption),
@@ -24,7 +25,8 @@ function stateOf(b) {
 const STATE = { active: ["Aktywny", "ok"], used: ["Wykorzystany", "info"], expired: ["Wygasł", "bad"], off: ["Wyłączony", "off"], pending: ["Czeka na płatność", "warn"], cancelled: ["Anulowany", "off"] };
 const toShip = (b) => b.status === "paid" && b.delivery === "inpost" && !b.shipped_at;
 
-export default function GiftsTab({ OrderDrawer }) {
+/* card = the Gift Card tab (/gift-card): the same list for cards with an amount and a balance */
+export default function GiftsTab({ OrderDrawer, card = false }) {
   const { adminCall, can } = useStore();
   const [d, setD] = useState(null);
   const [filter, setFilter] = useState("all");
@@ -32,7 +34,7 @@ export default function GiftsTab({ OrderDrawer }) {
   const [busy, setBusy] = useState("");
   const [open, setOpen] = useState(null);
   const [check, setCheck] = useState("");
-  const reload = () => adminCall("gifts.list").then((r) => setD(r.ok ? r : { rows: [], error: r.error }));
+  const reload = () => adminCall("gifts.list", card ? { campaign: GIFT_CARD } : undefined).then((r) => setD(r.ok ? r : { rows: [], error: r.error }));
   useEffect(() => { reload(); /* eslint-disable-next-line */ }, []);
   const rows = d?.rows || [];
 
@@ -67,7 +69,17 @@ export default function GiftsTab({ OrderDrawer }) {
     reload();
   };
   const ship = (b) => { const no = prompt(`Voucher #${b.number} dla ${b.voucher_for} — numer przesyłki InPost (opcjonalnie):`, ""); if (no === null) return; act("gifts.ship", b, { shipping_no: no }); };
-  const use = (b) => { const note = prompt(`Wykorzystanie vouchera ${b.voucher_code} (${b.voucher_for}) na miejscu.\nGdzie / kiedy / uwagi:`, "Na torze"); if (note === null) return; act("gifts.use", b, { note }); };
+  const left = (b) => Number(b.code_state?.value) || 0;
+  const use = (b) => {
+    if (card) {
+      const v = prompt(`Gift Card ${b.voucher_code} (${b.voucher_for}) — na karcie jest ${money2(left(b))}.\nJaką kwotę wykorzystano na miejscu?`, String(left(b)));
+      if (v === null) return;
+      const amount = Number(v.replace(/\s|zł/gi, "").replace(",", "."));
+      if (!(amount > 0) || amount > left(b)) { alert(`Podaj kwotę od 0,01 do ${money2(left(b))}.`); return; }
+      act("gifts.use", b, { amount, note: "Na miejscu" }); return;
+    }
+    const note = prompt(`Wykorzystanie vouchera ${b.voucher_code} (${b.voucher_for}) na miejscu.\nGdzie / kiedy / uwagi:`, "Na torze"); if (note === null) return; act("gifts.use", b, { note });
+  };
   const unuse = (b) => { if (confirm(`Cofnąć wykorzystanie vouchera ${b.voucher_code}? Kod znowu zadziała.`)) act("gifts.unuse", b); };
   const unship = (b) => { if (confirm("Cofnąć oznaczenie „wysłane”?")) act("gifts.unship", b); };
   const setMode = async (mode) => {
@@ -91,12 +103,12 @@ export default function GiftsTab({ OrderDrawer }) {
   return (
     <div className="adm-gifts">
       <div className="adm-head">
-        <div><h2>Vouchery świąteczne <span className="adm-count">{counts.all}</span></h2>
-          <p className="adm-sub">Vouchery ze strony <a href="/swieta-2026" target="_blank" rel="noreferrer">/swieta-2026</a> (tylko z linku). Kod vouchera działa jak jednorazowy kod „na cały produkt” — klient wpisuje go w konfiguratorze. Wykorzystanie na miejscu zaznaczasz tutaj.</p></div>
+        <div><h2>{card ? "Gift Card" : "Vouchery świąteczne"} <span className="adm-count">{counts.all}</span></h2>
+          {card ? <p className="adm-sub">Karty na kwotę ze strony <a href="/gift-card" target="_blank" rel="noreferrer">/gift-card</a>. Numer karty działa jak kod rabatowy w każdym konfiguratorze, a niewykorzystana kwota zostaje na karcie. Wizytę u nas odliczasz tutaj.</p> : <p className="adm-sub">Vouchery ze strony <a href="/swieta-2026" target="_blank" rel="noreferrer">/swieta-2026</a> (tylko z linku). Kod vouchera działa jak jednorazowy kod „na cały produkt” — klient wpisuje go w konfiguratorze. Wykorzystanie na miejscu zaznaczasz tutaj.</p>}</div>
         <button className="adm-btn" onClick={reload}>Odśwież</button>
       </div>
 
-      <div className={`adm-bw-switch adm-sw-switch ${d?.on ? "is-on" : ""}`}>
+      {!card && <div className={`adm-bw-switch adm-sw-switch ${d?.on ? "is-on" : ""}`}>
         <div>
           <b>{d?.on ? "AKCJA ŚWIĄTECZNA WŁĄCZONA" : "AKCJA ŚWIĄTECZNA WYŁĄCZONA"}</b>
           <small>{d?.on ? "Pop-up z filmem widzi każdy odwiedzający (raz na wizytę, potem plakietka w lewym dolnym rogu). „KUP PREZENT” w menu i na głównej prowadzi na /swieta-2026. Zamówienia działają."
@@ -105,16 +117,16 @@ export default function GiftsTab({ OrderDrawer }) {
         {can("settings")
           ? <button className={`adm-bw-toggle ${d?.on ? "on" : ""}`} disabled={busy === "on" || !d} onClick={toggleCampaign} aria-pressed={!!d?.on}><i /><span>{d?.on ? "WŁ." : "WYŁ."}</span></button>
           : <small>Przełącza osoba z uprawnieniem „Ustawienia”.</small>}
-      </div>
+      </div>}
 
-      <div className="adm-gift-mode">
+      {!card && <div className="adm-gift-mode">
         <span>Strona świąteczna:</span>
         <b className={`adm-badge adm-badge--${d?.mode === "live" ? "ok" : "warn"}`}>{d?.mode === "live" ? "PŁATNOŚCI WŁĄCZONE (Tpay)" : "TRYB TESTOWY — bez płatności"}</b>
         {can("settings") && (d?.mode === "live"
           ? <button className="adm-mini" disabled={busy === "mode"} onClick={() => setMode("test")}>Przełącz na test</button>
           : <button className="adm-mini adm-mini--dark" disabled={busy === "mode"} onClick={() => setMode("live")}>Włącz płatności</button>)}
         <small>Wydruk + Paczkomat: {Number(d?.inpost_net ?? 50) > 0 ? `${d?.inpost_net ?? 50} zł netto` : "gratis"}</small>
-      </div>
+      </div>}
 
       <div className="adm-gift-kpis">
         <div><small>Sprzedane</small><b>{counts.all}</b><em>{money2(counts.sum)}</em></div>
@@ -130,9 +142,9 @@ export default function GiftsTab({ OrderDrawer }) {
             <b>{STATE[stateOf(hit)][0].toUpperCase()}{hit.is_test ? " · TEST" : ""}</b>
             <span>#{hit.number} · dla <b>{hit.voucher_for}</b> · {hit.term_label}</span>
             <small>ważny do {day(hit.code_state?.valid_to || hit.voucher_valid_to)}{hit.code_state?.used_at ? ` · wykorzystany ${when(hit.code_state.used_at)}${hit.code_state.used_order ? ` (zamówienie #${hit.code_state.used_order.number})` : hit.code_state.used_note ? ` (${hit.code_state.used_note})` : ""}` : ""}</small>
-            {stateOf(hit) === "active" && <button className="adm-mini adm-mini--dark" onClick={() => use(hit)}>Oznacz jako wykorzystany</button>}
+            {stateOf(hit) === "active" && <button className="adm-mini adm-mini--dark" onClick={() => use(hit)}>{card ? `Odlicz kwotę (jest ${money2(left(hit))})` : "Oznacz jako wykorzystany"}</button>}
           </div>
-        ) : <div className="adm-gift-hit is-none"><b>NIE ZNALEZIONO</b><span>Takiego kodu nie ma wśród voucherów świątecznych.</span></div>)}
+        ) : <div className="adm-gift-hit is-none"><b>NIE ZNALEZIONO</b><span>{card ? "Takiego numeru nie ma wśród Gift Card." : "Takiego kodu nie ma wśród voucherów świątecznych."}</span></div>)}
       </div>
 
       <div className="adm-toolbar">
@@ -144,7 +156,7 @@ export default function GiftsTab({ OrderDrawer }) {
         <input className="adm-search" placeholder="Szukaj: kod, imię, klient, paczkomat…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
-      {d === null ? <div className="adm-empty">Ładowanie…</div> : !list.length ? <div className="adm-empty">{d?.error || "Brak voucherów."}</div> : (
+      {d === null ? <div className="adm-empty">Ładowanie…</div> : !list.length ? <div className="adm-empty">{d?.error || (card ? "Nikt jeszcze nie kupił Gift Card." : "Brak voucherów.")}</div> : (
         <div className="adm-table adm-gift-table">
           <div className="adm-tr adm-tr--head"><span>#</span><span>Dla / kupujący</span><span>Prezent</span><span>Kod</span><span>Odbiór</span><span>Stan</span><span /></div>
           {list.map((b) => {
@@ -159,12 +171,14 @@ export default function GiftsTab({ OrderDrawer }) {
                   ? <><b>InPost {b.delivery_data?.locker}</b>{b.delivery_data?.address && <small>{b.delivery_data.address}</small>}<small>{b.shipped_at ? `wysłane ${when(b.shipped_at)}${b.shipping_no ? ` · ${b.shipping_no}` : ""}` : <i className="adm-badge adm-badge--warn">DO WYSŁANIA</i>}</small><small>{b.delivery_data?.name} · {b.delivery_data?.phone}</small></>
                   : <b>E-mail</b>}</span>
                 <span><i className={`adm-badge adm-badge--${STATE[s][1]}`}>{STATE[s][0]}</i>
-                  {s === "used" && <small className="adm-gift-used">{b.code_state?.used_order ? `online · #${b.code_state.used_order.number}` : b.code_state?.used_note || ""}</small>}</span>
+                  {card && s === "active" && <small>zostało {money2(left(b))}</small>}
+                  {card && b.code_state?.used_note && <small>{b.code_state.used_note}</small>}
+                  {s === "used" && !card && <small className="adm-gift-used">{b.code_state?.used_order ? `online · #${b.code_state.used_order.number}` : b.code_state?.used_note || ""}</small>}</span>
                 <span className="adm-gift-acts">
                   {toShip(b) && <button className="adm-mini adm-mini--dark" disabled={!!busy} onClick={() => ship(b)}>Wysłane ✓</button>}
                   {b.delivery === "inpost" && b.shipped_at && <button className="adm-mini" disabled={!!busy} onClick={() => unship(b)}>Cofnij wysyłkę</button>}
-                  {s === "active" && <button className="adm-mini" disabled={!!busy} onClick={() => use(b)}>Wykorzystany</button>}
-                  {s === "used" && !b.code_state?.used_booking && <button className="adm-mini" disabled={!!busy} onClick={() => unuse(b)}>Cofnij</button>}
+                  {s === "active" && <button className="adm-mini" disabled={!!busy} onClick={() => use(b)}>{card ? "Odlicz kwotę" : "Wykorzystany"}</button>}
+                  {s === "used" && !card && !b.code_state?.used_booking && <button className="adm-mini" disabled={!!busy} onClick={() => unuse(b)}>Cofnij</button>}
                   {OrderDrawer && <button className="adm-mini" onClick={() => setOpen(b)}>Szczegóły</button>}
                 </span>
               </div>

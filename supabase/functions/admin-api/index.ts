@@ -6,7 +6,8 @@ import { fulfillOrder, sendOrderMails, VAT_RATE, gross, round2 } from "../_share
 import { syncToFpl } from "../_shared/fpl.ts";
 import { gcalSync, gcalLater, gcalConfigured } from "../_shared/gcal.ts";
 import { BW, bwItem, bwOn } from "../_shared/blackweek.ts";
-import { REASON, normCode, validCode, stateOf, findCode, fits, offFor, reserve, release, describeTarget, variantsOf, type Code } from "../_shared/discounts.ts";
+import { REASON, normCode, validCode, stateOf, findCode, fits, offFor, reserve, release, describeTarget, variantsOf, takeOff, type Code } from "../_shared/discounts.ts";
+import { GIFT_CARD, CARD_BATCH, CARD_MIN, CARD_MAX, cardAmount, isCard } from "../_shared/giftcard.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -237,7 +238,7 @@ function returnOrigin(o: unknown) {
 }
 async function eurRate() { const v = parseFloat((await cfg("eur_pln", "4.35")).replace(",", ".")); return Number.isFinite(v) && v > 0 ? v : 4.35; }
 const shortDesc = (o: any) => {
-  const what = o.kind === "voucher" ? `Voucher: ${o.car_name}` : (o.car_name || o.product_name || "");
+  const what = isCard(o) ? o.car_name : o.kind === "voucher" ? `Voucher: ${o.car_name}` : (o.car_name || o.product_name || "");
   return `Fastline Racing Academy #${o.number} - ${what}${o.sessions ? ` - ${o.sessions} sesji` : ""}`.slice(0, 120);
 };
 const phoneOf = (s: string) => { const d = s.replace(/[^\d+]/g, ""); return /^\+?\d{9,15}$/.test(d) ? d : undefined; };
@@ -249,7 +250,10 @@ async function startPayment(rowIn: Record<string, unknown>, p: any, opts: { test
   // list prices are net — the gateway charges gross (23% VAT), converted to PLN for EUR trips
   // except Lapland: its package prices are entered gross (VAT included) — keep the gross, derive the net
   row.vat_rate = VAT_RATE;
-  if (row.product_slug === "ice-driving-laponia") {
+  if (row.voucher_campaign === GIFT_CARD) {
+    // money put on a card: charged 1:1, VAT belongs to the order the card later pays for
+    row.vat_rate = 0; row.total_gross = round2(Number(row.total));
+  } else if (row.product_slug === "ice-driving-laponia") {
     row.total_gross = round2(Number(row.total));
     row.total = round2(Number(row.total) / (1 + VAT_RATE));
   } else row.total_gross = gross(Number(row.total));
@@ -621,6 +625,35 @@ async function createGiftBooking(p: any, req: Request) {
   }, p, { test });
 }
 
+/* ---------------- GIFT CARD (/gift-card) ----------------
+   A card for an amount (950–20 000 zł). Always a real Tpay payment — the holiday page's test mode does not apply:
+   a free card would be free money. Paid → fulfillOrder issues an "amount" code with a balance and e-mails the PDF. */
+async function createGiftCardBooking(p: any) {
+  const amount = Number(p.amount);
+  if (!Number.isInteger(amount) || amount < CARD_MIN || amount > CARD_MAX) return json({ ok: false, error: `Kwota karty: od ${CARD_MIN} do ${CARD_MAX} zł.` }, 400);
+  const forName = str(p.voucher_for, 40).replace(/\s+/g, " ");
+  if (forName.length < 2) return json({ ok: false, error: "Wpisz, dla kogo jest karta." }, 400);
+  const full_name = str(p.full_name, 120), email = str(p.email, 160);
+  if (full_name.length < 2) return json({ ok: false, error: "Podaj swoje imię i nazwisko." }, 400);
+  if (!validEmail(email)) return json({ ok: false, error: "Podaj poprawny adres e-mail." }, 400);
+  let delivery = "email", fee = 0, phone = "", deliveryData: Record<string, string> | null = null;
+  if (p.delivery === "inpost") {
+    const locker = String(p.delivery_data?.locker ?? "").toUpperCase().replace(/\s+/g, "").slice(0, 12);
+    phone = str(p.delivery_data?.phone, 30);
+    if (!/^[A-Z]{3}[0-9]{1,4}[A-Z]{0,3}$/.test(locker)) return json({ ok: false, error: "Wybierz Paczkomat InPost." }, 400);
+    if (!phoneOf(phone)) return json({ ok: false, error: "Podaj numer telefonu do powiadomień InPost." }, 400);
+    delivery = "inpost"; fee = await giftFee();
+    deliveryData = { locker, phone, name: full_name, address: str(p.delivery_data?.address, 160) };
+  }
+  const label = `Gift Card ${cardAmount(amount).replace("ZŁ", "zł")}`;
+  return startPayment({
+    kind: "voucher", voucher_campaign: GIFT_CARD, voucher_target: { kind: "amount", amount, label },
+    car_name: label, product_name: "GIFT CARD", term_label: label, persons: 1,
+    voucher_for: forName, delivery, delivery_fee: fee, delivery_data: deliveryData,
+    full_name, email, phone, total: amount, currency: "PLN",
+  }, { ...p, discount_code: undefined });   // a card is not bought with a code
+}
+
 /* ---------------- BLACK FRIDAY WEEKS (/black-week) ----------------
    Normal price, normal Tpay payment — the order only carries the campaign and the gifts to hand over.
    The switch (content bw.on) closes the configurator and the pop-up; the server refuses orders while it is off. */
@@ -710,7 +743,7 @@ async function giftsAdmin(action: string, p: any, me: Admin): Promise<Response> 
     const { data: rows, error } = await db.from("bookings").select("*").eq("voucher_campaign", String(p?.campaign || GIFT_CAMPAIGN)).order("created_at", { ascending: false }).limit(1000);
     if (error) return json({ ok: false, error: error.message }, 500);
     const codes = (rows ?? []).map((r: any) => r.voucher_code).filter(Boolean);
-    const { data: dc } = codes.length ? await db.from("discount_codes").select("id, code, active, valid_to, used_at, used_booking, used_email, used_note, reserved_until").in("code", codes) : { data: [] as any[] };
+    const { data: dc } = codes.length ? await db.from("discount_codes").select("id, code, active, value, valid_to, used_at, used_booking, used_email, used_note, reserved_until").in("code", codes) : { data: [] as any[] };
     const usedIds = (dc ?? []).map((c: any) => c.used_booking).filter(Boolean);
     const { data: ub } = usedIds.length ? await db.from("bookings").select("id, number, term_label, full_name").in("id", usedIds) : { data: [] as any[] };
     const byCode = new Map((dc ?? []).map((c: any) => [c.code, { ...c, used_order: (ub ?? []).find((b: any) => b.id === c.used_booking) ?? null }]));
@@ -746,9 +779,18 @@ async function giftsAdmin(action: string, p: any, me: Admin): Promise<Response> 
     if (action === "gifts.use") {
       if (c.used_at) return json({ ok: false, error: "Voucher był już wykorzystany." }, 409);
       const note = `${str(p.note, 200) || "Na miejscu"} · ${me.name || me.login}`;
+      if (isCard(o)) {
+        // a Gift Card is used up zł by zł; an order being paid with it right now goes first
+        const off = round2(Number(p.amount)), has = Number(c.value) || 0;
+        if (!(off > 0) || off > has) return json({ ok: false, error: `Na karcie jest ${has} zł — podaj kwotę od 0,01 do ${has}.` }, 400);
+        if (c.reserved_until && new Date(c.reserved_until) > new Date()) return json({ ok: false, error: "Karta jest właśnie używana w płatności online — spróbuj za godzinę." }, 409);
+        const r = await takeOff(c.id, has, off, c.used_note, `${note}: `);
+        return r.ok ? json({ ok: true, left: r.left }) : json({ ok: false, error: "Stan karty zmienił się w międzyczasie — odśwież i spróbuj ponownie." }, 409);
+      }
       const { error } = await db.from("discount_codes").update({ used_at: new Date().toISOString(), used_note: note, reserved_booking: null, reserved_email: null, reserved_until: null }).eq("id", c.id).is("used_at", null);
       return error ? json({ ok: false, error: error.message }, 500) : json({ ok: true });
     }
+    if (isCard(o)) return json({ ok: false, error: "Kwotę na Gift Card poprawisz w zakładce Kody rabatowe." }, 400);
     if (c.used_booking) return json({ ok: false, error: "Voucher wykorzystano online (zamówienie) — cofnij to zamówienie w Zamówieniach." }, 409);
     const { error } = await db.from("discount_codes").update({ used_at: null, used_note: null }).eq("id", c.id);
     return error ? json({ ok: false, error: error.message }, 500) : json({ ok: true });
@@ -779,7 +821,7 @@ async function checkDiscount(p: any, req: Request) {
   const t = await describeTarget(c);
   return json({
     ok: true, eur_pln: await eurRate(),
-    code: { code: c.code, kind: c.kind, value_type: c.value_type, value: Number(c.value), target: c.target, valid_to: c.valid_to, label: t.label, url: t.url },
+    code: { code: c.code, kind: c.kind, value_type: c.value_type, value: Number(c.value), target: c.target, valid_to: c.valid_to, label: t.label, url: t.url, gift_card: (c as any).batch === CARD_BATCH },
   });
 }
 
@@ -788,7 +830,7 @@ async function orderStatus(p: any) {
   const id = String(p?.id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false, error: "not found" }, 404);
   const { data: o } = await db.from("bookings")
-    .select("id, number, kind, status, total, total_gross, currency, amount_pln, discount_code, discount_pln, car_name, product_name, package_name, sessions, persons, term_label, date_from, date_to, payment_url, voucher_code, voucher_for, full_name, email, paid_at, created_at, is_test, meta, invoice, promo, promo_data")
+    .select("id, number, kind, status, total, total_gross, currency, amount_pln, discount_code, discount_pln, car_name, product_name, package_name, sessions, persons, term_label, date_from, date_to, payment_url, voucher_code, voucher_for, voucher_campaign, voucher_valid_to, full_name, email, paid_at, created_at, is_test, meta, invoice, promo, promo_data")
     .eq("id", id).maybeSingle();
   if (!o) return json({ ok: false, error: "not found" }, 404);
   const { meta, ...pub } = o as any;
@@ -857,6 +899,7 @@ Deno.serve(async (req) => {
     if (action === "booking.createTrip") return await createTripBooking(payload ?? {});
     if (action === "booking.createVoucher") return await createVoucherBooking(payload ?? {});
     if (action === "booking.createGift") return await createGiftBooking(payload ?? {}, req);
+    if (action === "booking.createGiftCard") return await createGiftCardBooking(payload ?? {});
     if (action === "booking.createBw") return await createBwBooking(payload ?? {});
     if (action === "gift.info") return await giftInfo();
     if (action === "booking.status") return await orderStatus(payload ?? {});

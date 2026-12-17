@@ -12,6 +12,8 @@ import { purchase } from "../lib/pixel";
 import { forgetDiscount } from "../lib/discount";
 import { useSeo, breadcrumbs, SITE, clip } from "../lib/seo";
 import { fmtNip } from "../lib/invoice";
+import { GiftCard } from "../components/GiftCard";
+import { isCard } from "../lib/giftcard";
 
 const POLL_MS = 1800, GIVE_UP_MS = 90_000, CLUB_POLLS = 6;
 const FPL_LOGIN = "https://performancelab.fastlineracingacademy.pl/login";
@@ -20,7 +22,7 @@ const FPL_LOGIN = "https://performancelab.fastlineracingacademy.pl/login";
    the server until the webhook has confirmed the payment, then plays the "lights out" celebration. */
 export default function Platnosc() {
   const [sp] = useSearchParams();
-  const { t, orderStatus } = useStore();
+  const { t, orderStatus, lang } = useStore();
   useSeo({ title: "Płatność", path: "/platnosc", noindex: true });
   const id = sp.get("order") || "";
   const isError = sp.get("error") === "1";
@@ -62,7 +64,8 @@ export default function Platnosc() {
   const isVoucher = order?.kind === "voucher";
   const copy = () => { navigator.clipboard?.writeText(order?.voucher_code || ""); setCopied(true); setTimeout(() => setCopied(false), 1800); };
   // with a discount code the receipt shows what was actually charged (PLN), the code is a line of its own
-  const money = !order ? "" : Number(order.discount_pln) > 0 ? `${fmtMoney(order.amount_pln)} brutto`
+  const card = isCard(order);
+  const money = !order ? "" : card ? fmtMoney(order.amount_pln) : Number(order.discount_pln) > 0 ? `${fmtMoney(order.amount_pln)} brutto`
     : `${fmtMoney(order.total_gross != null ? order.total_gross : gross(order.total), order.currency)} brutto`;
 
   return (
@@ -84,11 +87,12 @@ export default function Platnosc() {
               <motion.div key="paid" className="pl-box" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 220, damping: 22 }}>
                 <Lights phase="go" />
                 <Check />
-                <h1 className="pl-t pl-t--go">{isVoucher ? t("pay.voucherTitle") : t("pay.doneTitle")}</h1>
-                <p className="pl-p">{isVoucher ? t("pay.voucherSub") : t("pay.doneSub")}</p>
+                <h1 className="pl-t pl-t--go">{card ? t("pay.cardTitle") : isVoucher ? t("pay.voucherTitle") : t("pay.doneTitle")}</h1>
+                <p className="pl-p">{card ? t("pay.cardSub") : isVoucher ? t("pay.voucherSub") : t("pay.doneSub")}</p>
+                {card && <div className="pl-card"><GiftCard name={order.voucher_for} amount={Number(order.total)} code={order.voucher_code} validTo={order.voucher_valid_to} lang={lang} /></div>}
                 {isVoucher && order?.voucher_code && (
                   <div className="pl-code">
-                    <span>KOD VOUCHERA</span>
+                    <span>{card ? t("pay.cardNo") : "KOD VOUCHERA"}</span>
                     <b>{order.voucher_code}</b>
                     <button className="pl-code__copy" onClick={copy}>{copied ? t("pay.copied") : t("pay.copy")}</button>
                   </div>
@@ -174,7 +178,7 @@ function Receipt({ order, money, t }) {
       <div className="pl-receipt__row"><span>{order.car_name || order.product_name}</span><b>{money}</b></div>
       {order.sessions && <div className="pl-receipt__row"><span>{order.sessions} × sesja{order.term_label ? ` · ${order.term_label}` : ""}</span></div>}
       {order.package_name && <div className="pl-receipt__row"><span>{order.package_name}{order.persons > 1 ? ` · ${order.persons} os.` : ""}</span></div>}
-      {order.voucher_for && <div className="pl-receipt__row"><span>Voucher dla: {order.voucher_for}</span></div>}
+      {order.voucher_for && <div className="pl-receipt__row"><span>{isCard(order) ? t("pay.cardFor") : "Voucher dla"}: {order.voucher_for}</span></div>}
       {Number(order.discount_pln) > 0 && <div className="pl-receipt__row"><span>{t("disc.line")} · {order.discount_code}</span><b>−{fmtMoney(order.discount_pln)}</b></div>}
       {order.invoice?.nip && <div className="pl-receipt__row"><span>{t("inv.line")} · {order.invoice.company} · NIP {fmtNip(order.invoice.nip)}</span></div>}
       <div className="pl-receipt__mail">{order.email}</div>

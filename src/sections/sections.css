@@ -39,12 +39,17 @@
 .nav__menu a.nav__cta--dark, .nav__cta--dark { margin-left: 0; }
 .nav__gift { flex: 0 0 auto; margin-right: 2px; }
 .nav__cta:hover .nav__gift { animation: giftWiggle .6s ease; }
+/* GIFT CARD: the third button, black and a step further away from the two red ones */
+.nav__cta.nav__cta--card { margin: 0 0 0 clamp(12px, 1vw, 16px); background: var(--ink); box-shadow: 0 8px 22px rgba(0,0,0,.2); }
+.nav__cta.nav__cta--card:hover { background: #2a2c31; box-shadow: 0 12px 28px rgba(0,0,0,.28); }
+.nav__card { flex: 0 0 auto; margin-right: 2px; }
 @keyframes giftWiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 60% { transform: rotate(10deg); } }
 .nav__cta i { font-style: normal; font-size: 14px; line-height: 1; transition: transform .2s; }
 .nav__cta:hover { background: var(--red-dark); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(227,6,19,.38); }
 .nav__cta:hover i { transform: translateX(3px); }
 .mobile-menu__cta { display: inline-flex; align-items: center; gap: 10px; background: var(--red); color: #fff; padding: 13px 20px; margin-top: 64px; white-space: nowrap; font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: .08em; font-size: 15px; box-shadow: 0 12px 30px rgba(227,6,19,.35); }
 .mobile-menu__cta.mobile-menu__cta--dark { margin-top: -12px; }
+.mobile-menu__cta.mobile-menu__cta--card { margin-top: -12px; background: #fff; color: var(--ink); box-shadow: none; }
 .nav__div { width: 1px; height: 22px; background: rgba(0,0,0,.16); display: inline-block; flex: 0 0 auto; }
 .nav__right { display: flex; align-items: center; gap: 18px; }
 .nav__ctas { display: flex; align-items: center; gap: 10px; }
@@ -67,8 +72,18 @@
 /* above the fixed nav (z-index 100) — otherwise the header strip swallows taps on the top menu items */
 .mobile-menu { position: fixed; inset: 0; z-index: 120; background: var(--ink) center/cover; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; opacity: 0; pointer-events: none; transition: opacity .35s; }
 .mobile-menu.open { opacity: 1; pointer-events: auto; }
+/* short phones: everything stays on the screen (and scrolls if it still cannot fit) */
+.mobile-menu { overflow-y: auto; justify-content: safe center; }
 .mobile-menu a { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 26px; color: #fff; }
 .mobile-menu__close { position: absolute; top: 22px; right: 22px; color: #fff; font-size: 34px; font-weight: 300; }
+@media (max-height: 800px) {
+  .mobile-menu { gap: 13px; padding: 14px 0; }
+  .mobile-menu a { font-size: 20px; }
+  .mobile-menu a.mobile-menu__cta { font-size: 14px; padding: 11px 18px; margin-top: 0; }
+  .mobile-menu__group { gap: 7px !important; }
+  .mobile-menu__grouplbl { font-size: 18px !important; }
+  .mobile-menu__sub { font-size: 16px !important; }
+}
 
 /* ============================ HERO ============================ */
 .hero { position: relative; height: 100svh; min-height: 600px; background: #000; overflow: hidden; }
@@ -421,8 +436,10 @@
 /* ============================ RESPONSIVE ============================ */
 /* desktop: the page container is at most 1440 px wide at any window size, so the full menu (with BLOG)
    is set a little tighter to stay in one row down to the burger breakpoint */
-@media (min-width: 1201px) {
-  .nav__inner { gap: 12px; }
+@media (min-width: 1280px) {
+  /* the logo stays on the page's left edge; on the right the bar reaches past the page edge, so that the red buttons
+     keep their place and GIFT CARD stands to the right of them */
+  .nav__inner { --side: calc(max(0px, (100vw - var(--maxw)) / 2) + var(--gut)); gap: 12px; max-width: none; padding-left: var(--side); padding-right: max(24px, calc(var(--side) - 172px)); }
   .nav .nav__menu a.nav__cta--dark { margin-right: 0; }
   .nav__menu { gap: 11px; }
   .nav__menu a, .nav__menu .nav__droptrig { font-size: 10.5px; letter-spacing: .06em; }
@@ -438,10 +455,10 @@
   .nav__menu { gap: 14px; }
   .nav__menu a, .nav__menu .nav__droptrig { font-size: 11.5px; letter-spacing: .08em; }
 }
-@media (min-width: 1201px) and (max-width: 1300px) {
+@media (min-width: 1280px) and (max-width: 1599px) {
   .nav__socials, .nav__div--r { display: none; }
 }
-@media (max-width: 1200px) {
+@media (max-width: 1279px) {
   .nav__menu, .nav__div, .nav__ctas { display: none; }
   .nav__burger { display: grid; }
   .nav__burger span, .nav__burger span::before, .nav__burger span::after { background: var(--text); }

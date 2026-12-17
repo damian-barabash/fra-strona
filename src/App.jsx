@@ -12,7 +12,7 @@ import SwietaPopup from "./components/SwietaPopup";
 import { pageView } from "./lib/pixel";
 
 const { Mariusz, MediaPage, Szkola, Flota, Auto, Rezerwacja, Kalendarz, Produkty, Produkt, RezerwacjaIce,
-  Cennik, Kontakt, Zakup, ZakupWyprawa, Legal, Platnosc, Voucher, Swieta, SwietaVoucher, BlackWeek, DlaFirm, Blog, BlogPost, Admin } = Pages;
+  Cennik, Kontakt, Zakup, ZakupWyprawa, Legal, Platnosc, Voucher, Swieta, SwietaVoucher, GiftCard, BlackWeek, DlaFirm, Blog, BlogPost, Admin } = Pages;
 
 /* Old WordPress paths (still in Google and in old links) land on the matching new page; anything
    else that does not exist goes to the home page instead of a blank screen. */
@@ -115,6 +115,7 @@ function AnimatedRoutes() {
         <Route path="/voucher" element={<Voucher />} />
         <Route path="/swieta-2026" element={<Swieta />} />
         <Route path="/swieta-2026/voucher" element={<SwietaVoucher />} />
+        <Route path="/gift-card" element={<GiftCard />} />
         <Route path="/black-week" element={<BlackWeek />} />
         <Route path="/platnosc" element={<Platnosc />} />
         <Route path="/produkty/:slug" element={<Produkt />} />

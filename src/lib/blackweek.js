@@ -63,5 +63,5 @@ const SS = "fra_bw";
 export const bwSeen = () => { try { return sessionStorage.getItem(SS) === "min"; } catch { return false; } };
 export const bwMinimise = () => { try { sessionStorage.setItem(SS, "min"); } catch { /* private mode */ } };
 /* never over a purchase, the panel or the legal pages — and not on the campaign page itself */
-const QUIET = /^\/(admin|platnosc|zakup|zakup-wyprawa|rezerwacja|rezerwacja-ice|voucher|swieta-2026|black-week|polityka-prywatnosci|regulamin-platnosci)(\/|$)/;
+const QUIET = /^\/(admin|platnosc|zakup|zakup-wyprawa|rezerwacja|rezerwacja-ice|voucher|gift-card|swieta-2026|black-week|polityka-prywatnosci|regulamin-platnosci)(\/|$)/;
 export const bwAllowedOn = (pathname) => !QUIET.test(pathname);

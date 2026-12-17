@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { lockerByCode, lockersNear, geocode, myPosition, isLockerCode, addressOf, fmtKm, LODZ } from "../lib/inpost";
 import "../sections/locker.css";
 
@@ -56,6 +57,22 @@ export default function LockerPicker({ value, onPick, en = false }) {
       {mode === "list" && <LockerSearch X={X} current={value} onPick={pick} />}
       {map && <LockerMap X={X} current={value} onPick={pick} onClose={() => setMap(false)} />}
     </div>
+  );
+}
+
+/* one line for a tight form (/gift-card): opens the map pop-up, which has its own address search */
+export function LockerButton({ value, onPick, en = false, ...rest }) {
+  const X = TX[en ? "en" : "pl"];
+  const [map, setMap] = useState(false);
+  const close = useCallback(() => setMap(false), []);
+  return (
+    <>
+      <button type="button" className="lk-btn" onClick={() => setMap(true)} {...rest}>
+        <PinIcon />
+        {value ? <span className="lk-btn__t"><b>{value.code}</b><small>{addressOf(value)}</small></span> : <span className="lk-btn__t">{en ? "Pick on the map" : "Wybierz na mapie"}</span>}
+      </button>
+      {map && createPortal(<div className="lk"><LockerMap X={X} current={value} onPick={(p) => { onPick(p); setMap(false); }} onClose={close} /></div>, document.body)}
+    </>
   );
 }
 

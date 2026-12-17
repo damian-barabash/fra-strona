@@ -22,12 +22,15 @@ export const menuOrder = (saved) => {
 export const MENU_CTA = "nav.forYou";
 // "nav.gift" is the second (black) button — KUP PREZENT → voucher configurator
 export const MENU_CTA2 = "nav.gift";
-export const MENU = [MENU_CTA, MENU_CTA2, ...MENU_A, ...MENU_B];
+// "nav.giftcard" stands apart from the two red buttons, at the far right — GIFT CARD → /gift-card
+export const MENU_CTA3 = "nav.giftcard";
+export const MENU = [MENU_CTA, MENU_CTA2, MENU_CTA3, ...MENU_A, ...MENU_B];
 
 // default href per menu id (fallback when no content override exists)
 export const MENU_HREF = {
   "nav.forYou": "/rezerwacja",
   "nav.gift": "/voucher",
+  "nav.giftcard": "/gift-card",
   "nav.forBiz": "/dla-firm",
   "nav.products": "/oferta",
   "nav.calendar": "/kalendarz",

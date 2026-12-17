@@ -5,7 +5,7 @@ import { processUpload } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import { SLUG_TABLES, slugify, slugTyping } from "../lib/slug";
 import UploadStatus from "../components/UploadStatus";
-import { MENU, MENU_A, MENU_CTA, MENU_CTA2, MENU_HREF, hrefKey, ORDER_KEY, menuOrder } from "../lib/menu";
+import { MENU, MENU_A, MENU_CTA, MENU_CTA2, MENU_CTA3, MENU_HREF, hrefKey, ORDER_KEY, menuOrder } from "../lib/menu";
 import { TRACKS, trackLabel, fmtZl } from "../lib/flota";
 import { TERM_TYPES } from "../lib/kalendarz";
 import { windowMonths, isoOf } from "../lib/ice";
@@ -203,7 +203,7 @@ const CFG = {
 const GROUPS = [
   { id: "pulpit", label: "Pulpit", tabs: [{ t: "dashboard", l: "Pulpit", i: "home" }] },
   { id: "sprzedaz", label: "Sprzedaż", tabs: [
-    { t: "zamowienia", l: "Zamówienia i płatności", i: "cart", p: "orders" }, { t: "vouchery", l: "Vouchery", i: "gift", p: "orders" }, { t: "blackweek", l: "Black Week", i: "bw", p: "orders" }, { t: "swieta", l: "Vouchery świąteczne", i: "gift", p: "orders" }, { t: "kody", l: "Kody rabatowe", i: "tag", p: "discounts" },
+    { t: "zamowienia", l: "Zamówienia i płatności", i: "cart", p: "orders" }, { t: "vouchery", l: "Vouchery", i: "gift", p: "orders" }, { t: "giftcard", l: "Gift Card", i: "gift", p: "orders" }, { t: "blackweek", l: "Black Week", i: "bw", p: "orders" }, { t: "swieta", l: "Vouchery świąteczne", i: "gift", p: "orders" }, { t: "kody", l: "Kody rabatowe", i: "tag", p: "discounts" },
     { t: "wiadomosci", l: "Wiadomości", i: "mail", p: "messages" }, { t: "firmy", l: "Zapytania firmowe", i: "biz", p: "messages" }, { t: "ustawienia", l: "Ustawienia", i: "cog", p: "settings" },
   ] },
   { id: "oferta", label: "Oferta", tabs: [{ t: "products", l: "Produkty", i: "box", p: "products" }, { t: "ice_packages", l: "Laponia — pakiety", i: "snow", p: "products" }, { t: "ice_windows", l: "Laponia — sezon", i: "snow", p: "products" }, { t: "programs", l: "Kafelki na głównej", i: "grid", p: "content" }] },
@@ -307,6 +307,7 @@ function Shell() {
           : tab === "zamowienia" ? <OrdersTab />
           : tab === "vouchery" ? <OrdersTab only="voucher" />
           : tab === "blackweek" ? <BlackWeekTab OrderDrawer={OrderDrawer} />
+          : tab === "giftcard" ? <GiftsTab key="gc" card OrderDrawer={OrderDrawer} />
           : tab === "swieta" ? <GiftsTab OrderDrawer={OrderDrawer} />
           : tab === "kody" ? <CodesTab />
           : tab === "wiadomosci" ? <MessagesTab kind="contact" />
@@ -704,7 +705,7 @@ function MenuTab() {
       <div className="adm-head"><div><h2>Menu <span className="adm-count">{MENU.length}</span></h2>
         <p className="adm-sub">Pozycje górnej nawigacji. Pierwsza pozycja („KUP SZKOLENIE”) jest czerwonym przyciskiem. „Etykieta” to tekst PL (EN tłumaczy się automatycznie), „Adres” — dokąd prowadzi link. Strzałkami ↑ ↓ zmienisz kolejność linków w menu.</p></div></div>
       <div className="adm-menu">
-        {[MENU_CTA, MENU_CTA2, ...MENU_A].map((id) => <MenuRow key={id} id={id} raw={raw} saveContent={saveContent} />)}
+        {[MENU_CTA, MENU_CTA2, MENU_CTA3, ...MENU_A].map((id) => <MenuRow key={id} id={id} raw={raw} saveContent={saveContent} />)}
         {order.map((id, i) => <MenuRow key={id} id={id} raw={raw} saveContent={saveContent} onUp={i > 0 ? () => move(i, -1) : null} onDown={i < order.length - 1 ? () => move(i, 1) : null} movable />)}
       </div>
       <div className="adm-head" style={{ marginTop: 30 }}><div><h2>Social media</h2><p className="adm-sub">Linki do profili (ikony w nagłówku i stopce). Pusty adres = ikona znika.</p></div></div>

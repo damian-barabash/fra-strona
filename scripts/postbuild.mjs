@@ -30,6 +30,7 @@ const STATIC = [
   { path: "/kalendarz", priority: 0.8, freq: "daily" },
   { path: "/dla-firm", priority: 0.8, freq: "monthly" },
   { path: "/voucher", priority: 0.7, freq: "monthly" },
+  { path: "/gift-card", priority: 0.8, freq: "monthly" },
   { path: "/mariusz-miekos-racing", priority: 0.7, freq: "monthly" },
   { path: "/o-szkole", priority: 0.6, freq: "monthly" },
   { path: "/media-o-nas", priority: 0.5, freq: "monthly" },
@@ -95,6 +96,7 @@ Kontakt: +48 603 102 665 (Łukasz Kaźmierczak, szef instruktorów — szkolenia
 - Tory: Tor Łódź (Kiełmina 78), Tor Poznań (Wyścigowa 3, Przeźmierowo), Tor Modlin. Ceny w Poznaniu są wyższe niż w Łodzi.
 - Wszystkie ceny na stronie są cenami netto (bez VAT).
 - Voucher prezentowy (${SITE}/voucher): auto + pakiet + dedykacja, kod vouchera przychodzi e-mailem po opłaceniu.
+- Gift Card (${SITE}/gift-card): karta podarunkowa na wybraną kwotę (od 950 zł), PDF z imieniem przychodzi e-mailem po opłaceniu; ważna 12 miesięcy, niewykorzystana kwota zostaje na karcie.
 - Eventy firmowe (${SITE}/dla-firm): integracje, dni B2B i szkolenia dla firm na torach w Polsce i Europie, wycena indywidualna.
 
 ## Oferta (programy)
@@ -123,6 +125,7 @@ ${posts.length ? posts.slice(0, 20).map((p) => `- [${p.title_pl}](${SITE}/blog/$
 - [Kalendarz](${SITE}/kalendarz)
 - [Dla firm — eventy na torze](${SITE}/dla-firm)
 - [Voucher prezentowy](${SITE}/voucher)
+- [Gift Card — karta podarunkowa na kwotę](${SITE}/gift-card)
 - [Mariusz Miękoś — założyciel](${SITE}/mariusz-miekos-racing)
 - [O szkole](${SITE}/o-szkole)
 - [Media o nas](${SITE}/media-o-nas)
