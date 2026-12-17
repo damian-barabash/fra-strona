@@ -20,7 +20,7 @@ export function GiftCard({ name, amount, code, validTo, lang = "pl", className =
         <b className="gc__t">GIFT CARD</b>
         <span className="gc__for">{en ? "FOR" : "DLA"}</span>
         <b className={`gc__name ${shown ? "" : "is-empty"}`} style={{ fontSize: `${size}cqw` }}>{text}</b>
-        <b className={`gc__sum ${amount ? "" : "is-empty"}`} key={sum} style={sum.length > 8 ? { fontSize: "6.2cqw" } : undefined}>{sum}</b>
+        <b className={`gc__sum ${amount ? "" : "is-empty"}`} key={sum} style={sum.length > 8 ? { fontSize: sum.length > 9 ? "5.6cqw" : "6.2cqw" } : undefined}>{sum}</b>
         {code && <span className="gc__code">{en ? "CARD NO." : "NR KARTY"} {code}{validTo ? ` · ${en ? "VALID UNTIL" : "WAŻNA DO"} ${String(validTo).slice(0, 10).split("-").reverse().join(".")}` : ""}</span>}
       </div>
     </div>

@@ -17,7 +17,7 @@ import { gross, fmtMoney, round2, netOfGross } from "../lib/vat";
 import { useDiscount, valueLabel } from "../lib/discount";
 import { viewContent, addToCart, initiateCheckout } from "../lib/pixel";
 import { useSeo } from "../lib/seo";
-import { useGiftCats, findGift, giftPoster } from "../lib/giftCats";
+import { useGiftCats, findGift, giftPoster, giftLogo } from "../lib/giftCats";
 import { swOn } from "../lib/swieta";
 import "../sections/flota.css";
 import "../sections/laponia.css";
@@ -187,17 +187,20 @@ export default function SwietaVoucher() {
     if (step === "dane") { if (!(form.full_name.trim() && validEmail && form.phone.trim())) return X.err.data; const ip = invoiceProblem(inv); if (ip) return t(ip); }
     return "";
   };
-  // a new step: scroll to the step itself (the red header stays above), not to the very top
-  const toBody = () => requestAnimationFrame(() => {
-    const el = document.querySelector(".sw-cfg__body"); if (!el) return;
-    const y = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth <= 900 ? 64 : 80);
+  // a new step: scroll to the gift's name in the red header; on phones only right after picking it — later
+  // steps start at the step itself, the header would push the form off the screen
+  const toBody = (i) => requestAnimationFrame(() => {
+    const phone = window.innerWidth <= 900;
+    const name = i > 0 && (!phone || i === 1) ? document.querySelector(".sw-cfg__name") : null;
+    const el = name || document.querySelector(".sw-cfg__body"); if (!el) return;
+    const y = el.getBoundingClientRect().top + window.scrollY - (phone ? 64 : 80) - (name ? 44 : 0);
     window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
   });
   const goNext = () => {
     const p = problem(); if (p) { setErr(p); return; }
-    setErr(""); setStepIdx((i) => Math.min(STEPS.length - 1, i + 1)); toBody();
+    setErr(""); setStepIdx((i) => Math.min(STEPS.length - 1, i + 1)); toBody(stepIdx + 1);
   };
-  const goPrev = () => { setErr(""); if (stepIdx === 0) { nav("/swieta-2026"); return; } setStepIdx((i) => Math.max(0, i - 1)); toBody(); };
+  const goPrev = () => { setErr(""); if (stepIdx === 0) { nav("/swieta-2026"); return; } setStepIdx((i) => Math.max(0, i - 1)); toBody(stepIdx - 1); };
 
   const cartItem = cat ? { name: `Voucher świąteczny · ${vText.title}`, price: net, currency: cur, id: cat.id, category: "voucher" } : null;
   useEffect(() => { if (step === "sum" && cartItem) viewContent(cartItem); }, [step]); // eslint-disable-line
@@ -222,7 +225,8 @@ export default function SwietaVoucher() {
   };
 
   const blocked = problem();                                  // "" = the step is complete → DALEJ lights up
-  const poster = step !== "prezent" ? giftPoster(cat) : "";
+  const named = step !== "prezent" && !!cat;
+  const poster = named ? giftPoster(cat) : "", logo = named ? giftLogo(cat) : "";
   const STEP_TITLE = { prezent: X.pickT, opcje: X.optT, termin: X.termT, dla: X.forT, dane: X.dataT, sum: X.sumT };
   const grossPln = discOn ? round2(pv.toPay + gross(fee)) : null;
 
@@ -251,10 +255,21 @@ export default function SwietaVoucher() {
         <section className="sw-cfg__head">
           <div className="sw-velvet" />
           <div className="container">
-            <span className="sw-eyebrow sw-eyebrow--gold">ŚWIĘTA 2026 · FASTLINE RACING ACADEMY</span>
-            <h1 className="sw-h2">{X.head}</h1>
-            <p className="sw-body">{X.headSub}</p>
-            <Garland steps={STEPS} idx={stepIdx} labels={X.steps} onPick={(i) => { if (i < stepIdx) { setStepIdx(i); toBody(); } }} />
+            {/* a gift picked → its name is the headline of the configurator */}
+            {named ? (
+              <>
+                <span className="sw-eyebrow sw-eyebrow--gold">{X.head}</span>
+                <h1 className={`sw-h2 sw-cfg__name ${cat.title.length > 22 ? "is-long" : ""}`} key={cat.id}>{cat.title}</h1>
+                <button type="button" className="sw-cfg__change" onClick={() => { setErr(""); setStepIdx(0); }}>{en ? "Change the gift" : "Zmień prezent"}</button>
+              </>
+            ) : (
+              <>
+                <span className="sw-eyebrow sw-eyebrow--gold">ŚWIĘTA 2026 · FASTLINE RACING ACADEMY</span>
+                <h1 className="sw-h2">{X.head}</h1>
+                <p className="sw-body">{X.headSub}</p>
+              </>
+            )}
+            <Garland steps={STEPS} idx={stepIdx} labels={X.steps} onPick={(i) => { if (i < stepIdx) { setStepIdx(i); toBody(i); } }} />
           </div>
         </section>
         {!on && <div className="sw-teststrip sw-offstrip"><b>WYŁ.</b> {X.offAdmin}</div>}
@@ -274,6 +289,7 @@ export default function SwietaVoucher() {
                   {fee > 0 && <em>+ {X.ship} {fmtZl(fee)} {X.net}</em>}
                 </div>
               )}
+              {logo && <div className={`sw-cfg__logo is-${cat.kind}`} key={logo}><img src={logo} alt={cat.title} sizes="300px" /></div>}
             </aside>
 
             <div className="sw-cfg__main">
@@ -291,13 +307,6 @@ export default function SwietaVoucher() {
               </div>
               <div className="sw-cfg__card" key={step}>
                 <span className="sw-cfg__steptag">{(en ? "STEP" : "KROK")} {stepIdx + 1} / {STEPS.length}</span>
-                {step !== "prezent" && cat && (
-                  <div className="sw-cfg__prod" style={{ ["--cc"]: cat.color }}>
-                    <span>{en ? "YOUR GIFT" : "TWÓJ PREZENT"}</span>
-                    <b>{cat.title}</b>
-                    <button type="button" onClick={() => { setErr(""); setStepIdx(0); }}>{en ? "change" : "zmień"}</button>
-                  </div>
-                )}
                 <h2 className="sw-cfg__t">{STEP_TITLE[step]}</h2>
 
                 {step === "prezent" && (

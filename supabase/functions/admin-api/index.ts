@@ -626,7 +626,7 @@ async function createGiftBooking(p: any, req: Request) {
 }
 
 /* ---------------- GIFT CARD (/gift-card) ----------------
-   A card for an amount (950–20 000 zł). Always a real Tpay payment — the holiday page's test mode does not apply:
+   A card for an amount (950–100 000 zł). Always a real Tpay payment — the holiday page's test mode does not apply:
    a free card would be free money. Paid → fulfillOrder issues an "amount" code with a balance and e-mails the PDF. */
 async function createGiftCardBooking(p: any) {
   const amount = Number(p.amount);

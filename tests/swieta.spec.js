@@ -55,10 +55,10 @@ test("product links: ?prezent=<key> opens its card at once, the card keeps the l
   await expect(page).toHaveURL(/\?prezent=szkolenie$/);
   await page.locator(".sw-gc .sw-btn--gold").click();
   await expect(page).toHaveURL(/\/swieta-2026\/voucher\?prezent=szkolenie$/);
-  await expect(page.locator(".sw-cfg__prod b")).toHaveText("SZKOLENIE JAZDY SPORTOWEJ");
-  await page.locator(".sw-cfg__prod button").click();                     // "zmień" → back to the product list
+  await expect(page.locator(".sw-cfg__name")).toHaveText("SZKOLENIE JAZDY SPORTOWEJ");
+  await page.locator(".sw-cfg__change").click();                     // "zmień" → back to the product list
   await expect(page.locator(".sw-cat").first()).toBeVisible();
-  await expect(page.locator(".sw-cfg__prod")).toHaveCount(0);
+  await expect(page.locator(".sw-cfg__name")).toHaveCount(0);
   await page.goto("/swieta-2026");
   await expect(page.locator("main > section:last-child .sw-video video")).toHaveCount(1);
 });
@@ -159,7 +159,7 @@ test("configurator: DALEJ at the top of the block stays in sight and lights up o
   await page.locator(".sw-pkg").last().scrollIntoViewIfNeeded();   // a tall step: the bar is still on the screen
   await expect(next).toBeInViewport({ ratio: 1 });
   await page.goto("/swieta-2026/voucher?prezent=monaco");
-  await expect(page.locator(".sw-cfg__prod")).toBeVisible();
+  await expect(page.locator(".sw-cfg__name")).toBeVisible();
   await expect(page.locator(".sw-cfg__poster")).toHaveCount(0);
 });
 
@@ -172,4 +172,23 @@ test("landing: the down arrow is on the first screen and leads to the gifts", as
   await arrow.evaluate((a) => a.click());
   await expect(page.locator("#prezenty .sw-h2")).toBeInViewport();
   await expect(arrow).not.toHaveClass(/is-float/);
+});
+
+test("configurator: the picked gift is the headline, its logo stands under the voucher", async ({ page }) => {
+  await mockApi(page);
+  for (const [key, logo] of [["heels", true], ["laponia", true], ["driver2racer", true], ["szkolenie", false], ["monaco", false], ["race-taxi", false]]) {
+    await page.goto(`/swieta-2026/voucher?prezent=${key}`);
+    await expect(page.locator("h1.sw-cfg__name")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), key).toBe(0);
+    const img = page.locator(".sw-cfg__side .sw-cfg__logo img");
+    await expect(img, key).toHaveCount(logo ? 1 : 0);
+    if (logo) await expect.poll(() => img.evaluate((i) => { i.scrollIntoView(); return i.complete && i.naturalWidth; })).toBeGreaterThan(0);
+  }
+  await page.goto("/swieta-2026/voucher");                                // picked by hand: the name comes into view
+  await expect(page.locator("h1")).toHaveText("TWÓJ VOUCHER ŚWIĄTECZNY");
+  await page.locator(".sw-cat").nth(1).click();
+  await page.locator(".sw-foot__next").click();
+  await expect(page.locator("h1.sw-cfg__name")).toHaveText("HEELS ON THE TRACK");
+  await page.waitForTimeout(900);
+  await expect(page.locator("h1.sw-cfg__name")).toBeInViewport({ ratio: 1 });
 });

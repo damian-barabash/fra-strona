@@ -6,7 +6,7 @@ import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 
 export const GIFT_CARD = "gift-card";                 // bookings.voucher_campaign
 export const CARD_BATCH = `voucher-${GIFT_CARD}`;     // discount_codes.batch
-export const CARD_MIN = 950, CARD_MAX = 20000;        // zł — the same limits as src/lib/giftcard.js
+export const CARD_MIN = 950, CARD_MAX = 100000;        // zł — the same limits as src/lib/giftcard.js
 export const isCard = (o: any) => o?.voucher_campaign === GIFT_CARD;
 
 const SITE = (Deno.env.get("SITE_URL") ?? "https://fastlineracingacademy.pl").replace(/\/$/, "");

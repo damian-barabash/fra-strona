@@ -146,6 +146,11 @@ html.sw-lock, html.sw-lock body { overflow: hidden; }
 .sw-cfg__head { position: relative; overflow: hidden; padding: clamp(110px, 11vw, 150px) 0 clamp(26px, 3vw, 40px); color: #fff; }
 .sw-cfg__head > .container { position: relative; z-index: 2; }
 .sw-cfg__head .sw-h2 { margin-bottom: 8px; }
+/* the picked gift is the headline */
+.sw-cfg__head .sw-cfg__name { font-size: clamp(40px, 6vw, 92px); line-height: .98; text-wrap: balance; animation: sw-prod-in .5s cubic-bezier(.16,.8,.3,1) both; }
+.sw-cfg__head .sw-cfg__name.is-long { font-size: clamp(34px, 4.3vw, 66px); }
+.sw-cfg__change { padding: 6px 0; background: none; border: 0; color: rgba(255,255,255,.88); font: 600 14px/1.2 var(--font-body); text-decoration: underline; text-underline-offset: 4px; }
+.sw-cfg__change:hover { color: #ffd98a; }
 .sw-teststrip { position: relative; z-index: 3; background: repeating-linear-gradient(-45deg, #ffd54a 0 16px, #ffcb1f 16px 32px); color: #3a2a00; padding: 10px var(--gut); font: 700 12px/1.4 var(--font-display); letter-spacing: .04em; text-align: center; }
 .sw-teststrip b { background: #111; color: #ffd54a; padding: 3px 8px; margin-right: 8px; letter-spacing: .14em; }
 
@@ -173,6 +178,10 @@ html.sw-lock, html.sw-lock body { overflow: hidden; }
 .sw-cfg__preview { position: relative; box-shadow: 0 30px 60px rgba(80,10,10,.25); transform: rotate(-1.2deg); transition: transform .4s; }
 .sw-cfg__preview:hover { transform: rotate(0) scale(1.02); }
 .sw-cfg__previewLbl { position: absolute; right: 10px; top: 10px; padding: 6px 9px; background: rgba(0,0,0,.55); color: #fff; font: 800 9px/1 var(--font-display); letter-spacing: .2em; }
+/* the product's logo under the voucher; the icy one is white, so it stands on a dark plate */
+.sw-cfg__logo { display: grid; place-items: center; padding: clamp(16px, 1.6vw, 26px); background: #fff; animation: sw-prod-in .5s cubic-bezier(.16,.8,.3,1) both; }
+.sw-cfg__logo img { width: auto; height: auto; max-width: 100%; max-height: clamp(120px, calc(100svh - 480px), 300px); }
+.sw-cfg__logo.is-ice { background: linear-gradient(160deg, #0d2b45, #071624); }
 .sw-cfg__price { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; padding: 16px 18px; background: #fff; border-left: 4px solid var(--sw-gold); }
 .sw-cfg__price span { font: 800 10.5px/1 var(--font-display); letter-spacing: .18em; color: var(--muted); }
 .sw-cfg__price b { font: 900 24px/1 var(--font-display); color: var(--sw-red-2); }
@@ -183,11 +192,6 @@ html.sw-lock, html.sw-lock body { overflow: hidden; }
 @keyframes sw-card-in { from { opacity: 0; transform: translateY(18px); } }
 .sw-cfg__steptag { font: 800 10.5px/1 var(--font-display); letter-spacing: .22em; color: var(--sw-red-2); }
 /* the picked product, above the step title on every step after PREZENT */
-.sw-cfg__prod { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 14px 0 2px; padding: 10px 14px; border-left: 5px solid var(--cc, var(--sw-red-2)); background: linear-gradient(90deg, rgba(216,174,79,.16), rgba(216,174,79,0)); animation: sw-prod-in .45s cubic-bezier(.16,.8,.3,1) both; }
-.sw-cfg__prod span { font: 800 10px/1 var(--font-display); letter-spacing: .2em; color: #8a6a2a; }
-.sw-cfg__prod b { font: 900 clamp(15px, 1.4vw, 19px)/1.15 var(--font-display); text-transform: uppercase; color: var(--cc, #1b1410); }
-.sw-cfg__prod button { margin-left: auto; background: none; border: 0; padding: 2px 0; font: 600 12px/1 var(--font-body); color: #6b5d50; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.sw-cfg__prod button:hover { color: var(--sw-red-2); }
 @keyframes sw-prod-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 .sw-cfg__t { font: 900 clamp(22px, 2.4vw, 32px)/1.05 var(--font-display); text-transform: uppercase; margin: 10px 0 8px; color: #1b1410; }
 .sw-cfg__s { font: 400 14.5px/1.6 var(--font-body); color: var(--muted); margin-bottom: 20px; }
@@ -431,10 +435,14 @@ body:has(.cmsbar) .sw-down a.is-float { bottom: 84px; }
   .sw-cfg__grid.is-dla .sw-cfg__side, .sw-cfg__grid.is-sum .sw-cfg__side { order: 0; }
   .sw-cfg__head { padding: 92px 0 22px; }
   .sw-cfg__head .sw-h2 { font-size: clamp(24px, 7vw, 34px); margin-top: 10px; }
+  .sw-cfg__head .sw-cfg__name { font-size: clamp(34px, 10.4vw, 64px); }
+  .sw-cfg__head .sw-cfg__name.is-long { font-size: clamp(25px, 7.4vw, 48px); }
   .sw-cfg__head .sw-body { margin-top: 4px; font-size: 13.5px; }
   .sw-cfg__body { padding-top: 18px; }
   .sw-cfg__preview { transform: none; }
   .sw-cfg__price { display: none; }
+  .sw-cfg__grid:is(.is-dla, .is-sum) .sw-cfg__logo { display: none; }   /* there the voucher stands above the form */
+  .sw-cfg__logo img { max-height: 200px; }
   .sw-garland small { display: none; }
   .sw-garland li { padding-top: calc(4px + sin(var(--i) / (var(--n) - 1) * 3.14159) * 12px); }
   .sw-cats { grid-template-columns: minmax(0, 1fr); }

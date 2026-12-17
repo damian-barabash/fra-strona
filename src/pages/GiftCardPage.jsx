@@ -7,7 +7,7 @@ import CmsBar from "../sections/CmsBar";
 import { GiftCard } from "../components/GiftCard";
 import { LockerButton } from "../components/LockerPicker";
 import { addressOf } from "../lib/inpost";
-import { GC_PATH, CARD_MIN, CARD_MAX, CARD_CHIPS, cardZl } from "../lib/giftcard";
+import { GC_PATH, CARD_MIN, CARD_MAX, SLIDER, posToZl, zlToPos, nudgeZl, cardZl } from "../lib/giftcard";
 import { gross, netOfGross } from "../lib/vat";
 import { viewContent, addToCart, initiateCheckout } from "../lib/pixel";
 import { useSeo, breadcrumbs } from "../lib/seo";
@@ -50,7 +50,14 @@ export default function GiftCardPage() {
   const [err, setErr] = useState("");
   const form = useRef(null), tilt = useRef(null);
   const amount = Number(f.sum) || 0;
-  const set = (k) => (e) => { const v = e.target.value; setErr(""); setF((o) => ({ ...o, [k]: k === "sum" ? v.replace(/\D/g, "").replace(/^0+/, "").slice(0, 5) : v })); };
+  const set = (k) => (e) => { const v = e.target.value; setErr(""); setF((o) => ({ ...o, [k]: k === "sum" ? v.replace(/\D/g, "").replace(/^0+/, "").slice(0, 6) : v })); };
+  const setSum = (n) => { setErr(""); setF((o) => ({ ...o, sum: String(n) })); };
+  // keys move the slider by round amounts (a step of the track would be a few zł at the low end)
+  const slideKey = (e) => {
+    const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!dir) return;
+    e.preventDefault(); setSum(nudgeZl(amount, dir));
+  };
 
   useSeo({ title: X.seoT, description: X.seoD, path: GC_PATH, lang, image: "/assets/giftcard/card-print.jpg", jsonld: breadcrumbs([{ name: "Gift Card", path: GC_PATH }]) });
   useEffect(() => {
@@ -122,8 +129,10 @@ export default function GiftCardPage() {
               {field("for", X.for, { placeholder: X.forPh, maxLength: 40, autoComplete: "off" })}
               {field("sum", `${X.sum} · ${X.min}`, { inputMode: "numeric", autoComplete: "off", "aria-label": X.sum }, <i>zł</i>)}
             </div>
-            <div className="gcp-chips">
-              {CARD_CHIPS.map((n) => <button type="button" key={n} className={amount === n ? "on" : ""} aria-pressed={amount === n} onClick={() => { setErr(""); setF((o) => ({ ...o, sum: String(n) })); }}>{cardZl(n)}</button>)}
+            <div className="gcp-range" style={{ ["--p"]: zlToPos(amount) / SLIDER }}>
+              <input type="range" min="0" max={SLIDER} step="1" value={zlToPos(amount)} aria-label={X.sum} aria-valuetext={cardZl(amount)}
+                onChange={(e) => setSum(posToZl(Number(e.target.value)))} onKeyDown={slideKey} />
+              <div className="gcp-range__ends" aria-hidden="true"><span>{cardZl(CARD_MIN)}</span><span>{cardZl(CARD_MAX)}</span></div>
             </div>
             <div className="gcp-del" role="radiogroup" aria-label={X.deliv}>
               {[[false, X.mail, X.mailD], [true, X.post, `${X.postD} · ${fee > 0 ? `+${cardZl(gross(fee))}` : X.free}`]].map(([v, a, b]) => (

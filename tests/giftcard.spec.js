@@ -70,7 +70,7 @@ test("the longest name and amount stay inside the red panel", async ({ page }) =
   await mockApi(page);
   await page.goto("/gift-card");
   await page.locator("[data-f=for]").fill("WWWWWWWWW MMMMMMMMMM WWWWWWWW MMMMMMMMMM");
-  await page.locator("[data-f=sum]").fill("20000");
+  await page.locator("[data-f=sum]").fill("100000");
   await page.waitForTimeout(1500);
   const r = await page.evaluate(() => { const c = document.querySelector(".gc").getBoundingClientRect(); return [".gc__name", ".gc__sum"].map((s) => { const x = document.querySelector(s).getBoundingClientRect(); return [(x.left - c.left) / c.width, (x.right - c.left) / c.width]; }); });
   for (const [a, b] of r) { expect(a).toBeGreaterThan(0.293); expect(b).toBeLessThan(0.722); }
@@ -121,4 +121,30 @@ test("panel: Gift Card tab shows the balance and takes off a part of it", async 
   await page.getByRole("button", { name: "Odlicz kwotę" }).first().click();
   await expect.poll(() => used.length).toBe(1);
   expect(used[0]).toMatchObject({ id: ID, amount: 500 });
+});
+
+test("slider: from 950 to 100 000 zł, round amounts, follows the typed one", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/gift-card");
+  const range = page.locator(".gcp-range input"), sum = page.locator("[data-f=sum]");
+  await range.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(sum).toHaveValue("1550");
+  await page.keyboard.press("End");
+  await expect(sum).toHaveValue("100000");
+  await expect(page.locator(".gc__sum")).toHaveText(/^100\s000\sZŁ$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(sum).toHaveValue("99000");
+  await page.keyboard.press("Home");
+  await expect(sum).toHaveValue("950");
+  await page.keyboard.press("ArrowRight");
+  await expect(sum).toHaveValue("1000");
+  await page.waitForTimeout(900);
+  const b = await range.boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  const mid = Number(await sum.inputValue());
+  expect(mid).toBeGreaterThan(8000); expect(mid).toBeLessThan(12000); expect(mid % 500).toBe(0);
+  await sum.fill("3456");                                                 // an odd amount can be typed
+  await expect(page.locator(".gc__sum")).toHaveText(/^3456\sZŁ$/);
+  await expect(range).toHaveAttribute("aria-valuetext", /^3456\szł$/);
 });
