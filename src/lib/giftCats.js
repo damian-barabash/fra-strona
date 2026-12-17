@@ -28,6 +28,10 @@ export const findGift = (cats, key) => {
   return k ? cats.find((c) => c.id === k || giftKey(c) === k || c.slug === k) || null : null;
 };
 
+/* campaign poster (9:16) shown next to the configurator; a gift without one (Monaco, new products) simply has no poster */
+const POSTERS = ["szkolenie", "heels", "laponia", "driver2racer", "race-taxi"];
+export const giftPoster = (c) => (POSTERS.includes(giftKey(c)) ? `/assets/swieta/karta-${giftKey(c)}.webp` : "");
+
 export function useGiftCats() {
   const { cars, raw, products, icePackages, iceWindows, tripPackages, lang, t } = useStore();
   const en = lang === "en";

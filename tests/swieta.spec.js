@@ -129,10 +129,47 @@ test("locker picker: address search lists the nearest real lockers, the map pop-
   await expect(page.locator(".lk-modal")).toBeVisible();
   await expect(page.locator(".lk-pin")).toHaveCount(2, { timeout: 10000 });
   await expect(page.locator(".lk-card")).toContainText("LOD02M");   // opens on the picked one
+  expect(await page.locator(".lk-modal__box").evaluate((e) => e.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);   // fits a phone, the × is reachable
   await page.locator(".lk-card__x").click();
   await page.locator(".leaflet-marker-icon[title=LOD01M]").click();
   await expect(page.locator(".lk-card")).toContainText("LOD01M");
   await page.locator(".lk-card__go").click();
   await expect(page.locator(".lk-modal")).toHaveCount(0);
   await expect(page.locator(".lk-sel b")).toHaveText("LOD01M");
+});
+
+test("configurator: DALEJ at the top of the block stays in sight and lights up once picked; campaign poster per product, none for Monaco", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/swieta-2026/voucher?prezent=heels");
+  const next = page.locator(".sw-foot__next");
+  await expect(next).toHaveClass(/is-locked/);
+  await expect(page.locator(".sw-cfg__poster img")).toHaveAttribute("src", /karta-heels/);
+  await next.click();                                              // nothing picked: the reason shows in the bar
+  await expect(page.locator(".sw-foot .sw-err")).toBeVisible();
+  await page.locator(".sw-opt").first().click();
+  await expect(next).toHaveClass(/is-ready/);
+  await expect(page.locator(".sw-err")).toHaveCount(0);
+  for (const key of ["szkolenie", "laponia", "race-taxi", "driver2racer"]) {
+    await page.goto(`/swieta-2026/voucher?prezent=${key}`);
+    const img = page.locator(".sw-cfg__poster img");
+    await expect(img).toHaveAttribute("src", new RegExp(`karta-${key}`));
+    await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+  }
+  await page.goto("/swieta-2026/voucher?prezent=szkolenie");
+  await page.locator(".sw-pkg").last().scrollIntoViewIfNeeded();   // a tall step: the bar is still on the screen
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await page.goto("/swieta-2026/voucher?prezent=monaco");
+  await expect(page.locator(".sw-cfg__prod")).toBeVisible();
+  await expect(page.locator(".sw-cfg__poster")).toHaveCount(0);
+});
+
+test("landing: the down arrow is on the first screen and leads to the gifts", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/swieta-2026");
+  await expect(page.locator(".sw-gift").first()).toBeAttached();
+  const arrow = page.locator(".sw-down a");
+  await expect(arrow.locator("i")).toBeInViewport();
+  await arrow.evaluate((a) => a.click());
+  await expect(page.locator("#prezenty .sw-h2")).toBeInViewport();
+  await expect(arrow).not.toHaveClass(/is-float/);
 });

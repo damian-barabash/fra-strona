@@ -17,7 +17,7 @@ import { gross, fmtMoney, round2, netOfGross } from "../lib/vat";
 import { useDiscount, valueLabel } from "../lib/discount";
 import { viewContent, addToCart, initiateCheckout } from "../lib/pixel";
 import { useSeo } from "../lib/seo";
-import { useGiftCats, findGift } from "../lib/giftCats";
+import { useGiftCats, findGift, giftPoster } from "../lib/giftCats";
 import { swOn } from "../lib/swieta";
 import "../sections/flota.css";
 import "../sections/laponia.css";
@@ -49,7 +49,7 @@ const TX = {
     dataT: "TWOJE DANE", dataS: "Na ten adres wyślemy voucher i potwierdzenie.", name: "Imię i nazwisko", email: "E-mail", phone: "Telefon", note: "Uwagi (opcjonalnie)",
     sumT: "SPRAWDŹ I ZAPAKUJ", gift: "Prezent", forW: "Dla", deliv: "Dostawa", valid: "Ważność", validV: "12 miesięcy od zakupu", value: "Wartość", ship: "Wysyłka InPost", vat: "w tym VAT 23%", toPay: "Do zapłaty", disc: "Kod rabatowy",
     packTest: "ZAPAKUJ VOUCHER", packTestSub: "TRYB TESTOWY — bez płatności", packLive: "ZAPAKUJ I ZAPŁAĆ", eurNote: "Kwota w euro zostanie przeliczona na złote po kursie z dnia zakupu.",
-    next: "DALEJ", back: "WSTECZ", testStrip: "TRYB TESTOWY · voucher powstaje bez płatności, e-mail trafia tylko na podany adres",
+    next: "DALEJ", back: "WSTECZ", ready: "Wybrane! Kliknij DALEJ", readySum: "Wszystko gotowe!", packShort: "ZAPAKUJ", testStrip: "TRYB TESTOWY · voucher powstaje bez płatności, e-mail trafia tylko na podany adres",
     err: { pick: "Wybierz prezent.", opt: "Wybierz wszystkie opcje.", term: "Wybierz termin albo voucher otwarty.", name: "Wpisz imię osoby obdarowanej.", locker: "Wybierz paczkomat i podaj telefon.", data: "Uzupełnij imię i nazwisko, e-mail i telefon." },
     packing: "Pakujemy prezent…", flying: "Leci do Ciebie!", doneT: "WSZYSTKO JEST NA MAILU", doneS: "Dziękujemy! Voucher z kodem właśnie poleciał na", doneCode: "Kod vouchera", doneInpost: "Drukowany voucher wyślemy do Paczkomatu", again: "ZAMÓW KOLEJNY", home: "WRÓĆ NA STRONĘ", fail: "Ups — nie udało się zapakować vouchera.", retry: "SPRÓBUJ PONOWNIE",
   },
@@ -68,7 +68,7 @@ const TX = {
     dataT: "YOUR DETAILS", dataS: "We will send the voucher and the confirmation here.", name: "Full name", email: "E-mail", phone: "Phone", note: "Notes (optional)",
     sumT: "CHECK AND WRAP", gift: "Gift", forW: "For", deliv: "Delivery", valid: "Valid", validV: "12 months from purchase", value: "Value", ship: "InPost shipping", vat: "incl. 23% VAT", toPay: "To pay", disc: "Discount code",
     packTest: "WRAP THE VOUCHER", packTestSub: "TEST MODE — no payment", packLive: "WRAP AND PAY", eurNote: "The euro amount is converted to PLN at the rate of the purchase day.",
-    next: "NEXT", back: "BACK", testStrip: "TEST MODE · the voucher is created without payment, the e-mail goes only to the address given",
+    next: "NEXT", back: "BACK", ready: "All set! Click NEXT", readySum: "Everything is ready!", packShort: "WRAP", testStrip: "TEST MODE · the voucher is created without payment, the e-mail goes only to the address given",
     err: { pick: "Pick a gift.", opt: "Choose all options.", term: "Pick a date or an open voucher.", name: "Type the recipient's name.", locker: "Pick a locker and give a phone number.", data: "Fill in your name, e-mail and phone." },
     packing: "Wrapping your gift…", flying: "On its way!", doneT: "IT'S ALL IN YOUR INBOX", doneS: "Thank you! The voucher with its code has just flown to", doneCode: "Voucher code", doneInpost: "The printed voucher goes to locker", again: "ORDER ANOTHER", home: "BACK TO THE PAGE", fail: "Oops — the voucher could not be wrapped.", retry: "TRY AGAIN",
   },
@@ -221,6 +221,8 @@ export default function SwietaVoucher() {
     setPack({ phase: "lift" });
   };
 
+  const blocked = problem();                                  // "" = the step is complete → DALEJ lights up
+  const poster = step !== "prezent" ? giftPoster(cat) : "";
   const STEP_TITLE = { prezent: X.pickT, opcje: X.optT, termin: X.termT, dla: X.forT, dane: X.dataT, sum: X.sumT };
   const grossPln = discOn ? round2(pv.toPay + gross(fee)) : null;
 
@@ -259,7 +261,7 @@ export default function SwietaVoucher() {
         {info.mode === "test" && <div className="sw-teststrip"><b>TEST</b> {X.testStrip}</div>}
 
         <section className="sw-cfg__body">
-          <div className={`container sw-cfg__grid is-${step}`}>
+          <div className={`container sw-cfg__grid is-${step} ${poster ? "has-poster" : ""}`}>
             <aside className="sw-cfg__side">
               <div className="sw-cfg__preview">
                 <GiftVoucher lang={lang} name={forName} title={vText.title} lines={vText.lines} />
@@ -275,6 +277,18 @@ export default function SwietaVoucher() {
             </aside>
 
             <div className="sw-cfg__main">
+              {/* WSTECZ / DALEJ: the top edge of the block, sticky — always in sight however tall the step is */}
+              <div className="sw-foot">
+                <button type="button" className="sw-foot__back" onClick={goPrev} aria-label={X.back}><i>‹</i><span>{X.back}</span></button>
+                <div className={`sw-foot__sum ${blocked ? "" : "is-ready"}`}>
+                  <span aria-live="polite">{blocked || (step === "sum" ? X.readySum : X.ready)}</span>
+                  {net > 0 && <b>{money(net)} <small>{X.net}</small></b>}
+                </div>
+                {step === "sum"
+                  ? <button type="button" className="sw-btn sw-foot__next is-ready" onClick={startPack} disabled={!!pack}>{info.mode === "test" ? X.packShort : X.packLive}<span className="btn__arrow">›</span></button>
+                  : <button type="button" className={`sw-btn sw-foot__next ${blocked ? "is-locked" : "is-ready"}`} onClick={goNext}>{X.next}<span className="btn__arrow">›</span></button>}
+                {err && blocked && <div className="sw-err" role="alert">{err}</div>}
+              </div>
               <div className="sw-cfg__card" key={step}>
                 <span className="sw-cfg__steptag">{(en ? "STEP" : "KROK")} {stepIdx + 1} / {STEPS.length}</span>
                 {step !== "prezent" && cat && (
@@ -477,16 +491,13 @@ export default function SwietaVoucher() {
                 )}
               </div>
 
-              {err && <div className="sw-err" role="alert">{err}</div>}
-              {step !== "sum" && (
-                <div className="sw-foot">
-                  <button className="sw-foot__back" onClick={goPrev}><i>‹</i>{X.back}</button>
-                  <div className="sw-foot__sum">{net > 0 && <><span>{vText.title}</span><b>{money(net)} <small>{X.net}</small></b></>}</div>
-                  <button className={`sw-btn sw-foot__next ${problem() ? "is-locked" : ""}`} onClick={goNext}>{X.next}<span className="btn__arrow">›</span></button>
-                </div>
-              )}
-              {step === "sum" && <div className="sw-foot sw-foot--sum"><button className="sw-foot__back" onClick={goPrev}><i>‹</i>{X.back}</button></div>}
             </div>
+
+            {poster && (
+              <aside className="sw-cfg__poster" key={poster}>
+                <img src={poster} alt={cat.title} width="1080" height="1920" sizes="(max-width: 900px) 320px, 340px" />
+              </aside>
+            )}
           </div>
         </section>
       </main>

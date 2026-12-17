@@ -80,6 +80,7 @@ export default function Swieta() {
             <Countdown en={lang === "en"} />
             </div>
           </div>
+          <DownArrow en={lang === "en"} />
 
           <div className="container">
             <GiftGrid en={lang === "en"} />
@@ -137,6 +138,28 @@ export default function Swieta() {
       </main>
       <Footer />
       <CmsBar />
+    </div>
+  );
+}
+
+/* "there is more below": sits under the hero; while its place is still below the fold (low screens, phones)
+   it floats at the bottom edge of the screen until the visitor starts scrolling */
+function DownArrow({ en }) {
+  const ref = useRef(null);
+  const [float, setFloat] = useState(false);
+  useEffect(() => {
+    const on = () => { const el = ref.current; if (el) setFloat(window.scrollY < 60 && el.getBoundingClientRect().bottom > window.innerHeight - 8); };
+    on();
+    const ro = new ResizeObserver(on); ro.observe(document.body);
+    window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { ro.disconnect(); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, []);
+  return (
+    <div className="sw-down" ref={ref}>
+      <a href="#prezenty" className={float ? "is-float" : ""} aria-label={en ? "See the gifts" : "Zobacz prezenty"} onClick={(e) => { e.preventDefault(); document.getElementById("prezenty")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+        <span>{en ? "SEE THE GIFTS" : "ZOBACZ PREZENTY"}</span>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12.5l7 7 7-7" /></svg></i>
+      </a>
     </div>
   );
 }
