@@ -3,6 +3,7 @@ import { useStore } from "../lib/store";
 import { normCode } from "../lib/discount";
 import { GIFT_CARD, cardNet } from "../lib/giftcard";
 import { gross } from "../lib/vat";
+import { downloadVoucherPdf } from "../lib/voucherPrint";
 
 /* ============ VOUCHERY ŚWIĄTECZNE (/swieta-2026) ============
    Every holiday voucher with its code state (from discount_codes — the code IS the redemption),
@@ -68,6 +69,14 @@ export default function GiftsTab({ OrderDrawer, card = false }) {
     setBusy("");
     if (!r.ok) alert(r.error || "Błąd");
     reload();
+  };
+  const print = async (b) => {
+    setBusy(`print:${b.id}`);
+    try {
+      const dropped = await downloadVoucherPdf(b);
+      if (dropped) alert(`Uwaga: na voucherze pominięto znaki, których nie ma w czcionce: ${dropped}`);
+    } catch (e) { alert(`Nie udało się przygotować PDF: ${e.message}`); }
+    setBusy("");
   };
   const ship = (b) => { const no = prompt(`Voucher #${b.number} dla ${b.voucher_for} — numer przesyłki InPost (opcjonalnie):`, ""); if (no === null) return; act("gifts.ship", b, { shipping_no: no }); };
   // the balance is kept gross, the team counts in net prices
@@ -177,6 +186,7 @@ export default function GiftsTab({ OrderDrawer, card = false }) {
                   {card && b.code_state?.used_note && <small>{b.code_state.used_note}</small>}
                   {s === "used" && !card && <small className="adm-gift-used">{b.code_state?.used_order ? `online · #${b.code_state.used_order.number}` : b.code_state?.used_note || ""}</small>}</span>
                 <span className="adm-gift-acts">
+                  {!card && b.status === "paid" && b.voucher_code && <button className="adm-mini adm-mini--pdf" disabled={!!busy} title="Do drukarni: 220 × 101,6 mm, spady 2 mm, znaczniki cięcia, przód i tył" onClick={() => print(b)}>{busy === `print:${b.id}` ? "Przygotowuję…" : "PDF do druku"}</button>}
                   {toShip(b) && <button className="adm-mini adm-mini--dark" disabled={!!busy} onClick={() => ship(b)}>Wysłane ✓</button>}
                   {b.delivery === "inpost" && b.shipped_at && <button className="adm-mini" disabled={!!busy} onClick={() => unship(b)}>Cofnij wysyłkę</button>}
                   {s === "active" && <button className="adm-mini" disabled={!!busy} onClick={() => use(b)}>{card ? "Odlicz kwotę" : "Wykorzystany"}</button>}

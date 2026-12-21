@@ -566,6 +566,7 @@
 .adm-gift-code small, .adm-gift-del small, .adm-gift-used { display: block; font: 500 11.5px var(--font-body); color: var(--muted); margin-top: 2px; }
 .adm-gift-del b { display: block; font: 700 12.5px var(--font-display); }
 .adm-gift-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.adm-mini--pdf { background: #e30613; border-color: #e30613; color: #fff; white-space: nowrap; } .adm-mini--pdf:hover { background: #b9040f; }
 @media (max-width: 1100px) {
   .adm-gift-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-gift-check { grid-template-columns: minmax(0, 1fr); }
